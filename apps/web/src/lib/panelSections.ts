@@ -39,6 +39,7 @@ export const PANEL_SECTIONS: PanelSectionDef[] = [
   // — Groupe 5 : outils / jeu —
   { id: 'launcher', label: 'Launcher', icon: '🚀', defaultLevel: 90, group: 5 },
   { id: 'customitems', label: 'Items custom', icon: '🛠️', defaultLevel: 50, group: 5 },
+  { id: 'commandes', label: 'Commandes', icon: '⌨️', defaultLevel: 45, group: 5 },
   { id: 'cmdblocks', label: 'Command blocks', icon: '🧱', defaultLevel: 90, group: 5 },
   { id: 'automsg', label: 'Messages auto', icon: '💬', defaultLevel: 45, group: 5 },
   { id: 'linkemeria', label: 'Link Emeria', icon: '🔗', defaultLevel: 50, group: 5 },

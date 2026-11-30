@@ -41,6 +41,7 @@ import AffichesSection from './AffichesSection';
 import LinkEmeriaSection from './LinkEmeriaSection';
 import CustomItemsSection from './CustomItemsSection';
 import CmdBlocksSection from './CmdBlocksSection';
+import CommandsSection from './CommandsSection';
 import FormationSection from './FormationSection';
 import AccessSection from './AccessSection';
 import { PANEL_SECTIONS } from '@/lib/panelSections';
@@ -279,6 +280,8 @@ export default function PanelClient({ account }: Props) {
           <CustomItemsSection />
         ) : current.id === 'formation' ? (
           <FormationSection />
+        ) : current.id === 'commandes' ? (
+          <CommandsSection />
         ) : (
           <div className="soon-card">
             <div className="soon-emoji">{current.icon}</div>
