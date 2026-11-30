@@ -24,16 +24,18 @@ function scoreCmd(c: CommandDef & { category: string }, raw: string): number {
   return s;
 }
 
-function CmdRow({ c, cat }: { c: CommandDef; cat?: string }) {
+function Line({ c, cat }: { c: CommandDef; cat?: string }) {
   return (
-    <div className="cmds-row">
-      <div className="cmds-row-head">
+    <div className="cmds-line">
+      <div className="cmds-left">
         <span className="cmds-name">/{c.cmd}</span>
-        {c.op && <span className="cmds-badge">OP</span>}
-        {cat && <span className="cmds-cat">{cat}</span>}
+        {c.op && <span className="cmds-op">op</span>}
       </div>
-      <div className="cmds-desc">{c.desc}</div>
-      {c.old && <div className="cmds-old">ancien nom : /{c.old}</div>}
+      <div className="cmds-text">
+        {c.desc}
+        {c.old && <span className="cmds-old"> (anciennement /{c.old})</span>}
+        {cat && <span className="cmds-incat"> — {cat}</span>}
+      </div>
     </div>
   );
 }
@@ -41,7 +43,6 @@ function CmdRow({ c, cat }: { c: CommandDef; cat?: string }) {
 export default function CommandsSection() {
   const [input, setInput] = useState('');
   const [query, setQuery] = useState('');
-  const [open, setOpen] = useState<Record<string, boolean>>({});
 
   const results = useMemo(() => {
     if (!query.trim()) return [];
@@ -53,95 +54,79 @@ export default function CommandsSection() {
       .map((x) => x.c);
   }, [query]);
 
-  function submit() { setQuery(input); }
-
   return (
-    <div className="cmds">
+    <div>
       <style>{cssText}</style>
 
-      <div className="cmds-top">
-        <h2>Commandes</h2>
-        <p>Décris une commande (« retirer de l&apos;argent ») ou tape son nom (avec ou sans /), puis Rechercher. Sans recherche, la liste complète est en bas.</p>
-      </div>
+      <h2 className="section-title">Commandes</h2>
+      <p className="section-sub">
+        Référence des commandes du serveur. Décris une commande (par ex. « retirer de l&apos;argent »)
+        ou tape son nom, avec ou sans /, puis Rechercher. Sans recherche, la liste complète est en dessous.
+      </p>
 
-      <div className="cmds-searchbar">
+      <div className="cmds-search-row">
         <input
-          className="cmds-search"
+          className="cmds-input"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter') submit(); }}
+          onKeyDown={(e) => { if (e.key === 'Enter') setQuery(input); }}
           placeholder="Rechercher une commande…"
         />
-        <button className="cmds-btn" type="button" onClick={submit}>Rechercher</button>
+        <button className="btn-accent" type="button" onClick={() => setQuery(input)}>Rechercher</button>
         {query && (
-          <button className="cmds-btn ghost" type="button" onClick={() => { setInput(''); setQuery(''); }}>
-            Effacer
-          </button>
+          <button className="btn-sec" type="button" onClick={() => { setInput(''); setQuery(''); }}>Effacer</button>
         )}
       </div>
 
       {query ? (
-        <div className="cmds-results">
-          <div className="cmds-results-h">{results.length} résultat{results.length > 1 ? 's' : ''} pour « {query} »</div>
-          {results.length === 0 ? (
-            <div className="cmds-empty">Aucune commande trouvée. Essaie un autre mot, ou regarde la liste complète (bouton Effacer).</div>
-          ) : (
-            results.map((c) => <CmdRow key={c.cmd + c.category} c={c} cat={c.category} />)
-          )}
+        <div className="cmds-group">
+          <p className="cmds-resh">
+            {results.length === 0
+              ? 'Aucune commande trouvée. Essaie un autre mot, ou efface pour voir la liste complète.'
+              : `${results.length} résultat${results.length > 1 ? 's' : ''}`}
+          </p>
+          {results.map((c) => <Line key={c.cmd + c.category} c={c} cat={c.category} />)}
         </div>
       ) : (
-        <div className="cmds-list">
-          <div className="cmds-count">{ALL_COMMANDS.length} commandes · {COMMAND_CATEGORIES.length} catégories</div>
-          {COMMAND_CATEGORIES.map((cat) => {
-            const isOpen = open[cat.id] !== false; // ouvert par défaut
-            return (
-              <div className={`cmds-cat-block ${isOpen ? '' : 'closed'}`} key={cat.id}>
-                <button className="cmds-cat-head" type="button" onClick={() => setOpen((o) => ({ ...o, [cat.id]: !isOpen }))}>
-                  <span className="chev">▾</span>
-                  <span>{cat.label}</span>
-                  <span className="cmds-cat-count">{cat.commands.length}</span>
-                </button>
-                {isOpen && (
-                  <div className="cmds-cat-body">
-                    {cat.commands.map((c) => <CmdRow key={c.cmd} c={c} />)}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <>
+          <p className="cmds-total">{ALL_COMMANDS.length} commandes, réparties par catégorie.</p>
+          {COMMAND_CATEGORIES.map((cat) => (
+            <div className="cmds-group" key={cat.id}>
+              <h3 className="cmds-cat">{cat.label}</h3>
+              {cat.commands.map((c) => <Line key={c.cmd} c={c} />)}
+            </div>
+          ))}
+        </>
       )}
     </div>
   );
 }
 
 const cssText = `
-.cmds { max-width: 980px; }
-.cmds-top h2 { font-size: 24px; font-weight: 800; margin: 0 0 6px; color: var(--text); }
-.cmds-top p { color: var(--muted); font-size: 14px; margin: 0 0 18px; max-width: 640px; line-height: 1.6; }
-.cmds-searchbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
-.cmds-search { flex: 1; min-width: 220px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; color: var(--text); padding: 12px 15px; font: inherit; font-size: 15px; outline: none; }
-.cmds-search:focus { border-color: var(--accent); }
-.cmds-btn { background: var(--accent); color: #fff; border: 0; border-radius: 10px; padding: 12px 20px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-.cmds-btn:hover { filter: brightness(1.08); }
-.cmds-btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
-.cmds-btn.ghost:hover { border-color: var(--accent); filter: none; }
+.cmds-search-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 26px; }
+.cmds-input { flex: 1; min-width: 220px; padding: 10px 14px; border: 1px solid var(--border);
+  border-radius: 9px; background: var(--card); color: var(--text); font: inherit; font-size: 14.5px; outline: none; }
+.cmds-input:focus { border-color: var(--accent); }
 
-.cmds-results-h, .cmds-count { color: var(--muted); font-size: 13px; margin-bottom: 12px; font-weight: 600; }
-.cmds-empty { color: var(--muted); background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; }
+.cmds-total, .cmds-resh { color: var(--muted); font-size: 0.85rem; margin: 0 0 14px; }
 
-.cmds-row { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; margin-bottom: 10px; }
-.cmds-row-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.cmds-name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; font-weight: 700; color: var(--accent); }
-.cmds-badge { font-size: 10.5px; font-weight: 800; letter-spacing: .5px; color: #fff; background: #d08b2e; border-radius: 5px; padding: 2px 7px; }
-.cmds-cat { margin-left: auto; font-size: 11.5px; color: var(--muted); }
-.cmds-desc { color: var(--text); font-size: 14px; line-height: 1.55; margin-top: 6px; }
-.cmds-old { color: var(--muted); font-size: 12px; margin-top: 5px; font-style: italic; }
+.cmds-group { margin-bottom: 26px; }
+.cmds-cat { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--muted); margin: 0 0 6px; padding-bottom: 7px; border-bottom: 1px solid var(--border); }
 
-.cmds-cat-block { margin-bottom: 12px; }
-.cmds-cat-head { width: 100%; display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 15px; cursor: pointer; color: var(--text); font: inherit; font-size: 15px; font-weight: 700; }
-.cmds-cat-head .chev { color: var(--muted); transition: transform .15s; }
-.cmds-cat-block.closed .cmds-cat-head .chev { transform: rotate(-90deg); }
-.cmds-cat-count { margin-left: auto; font-size: 12px; font-weight: 700; color: #fff; background: var(--accent); border-radius: 999px; padding: 2px 9px; }
-.cmds-cat-body { padding: 10px 0 2px; }
+.cmds-line { display: grid; grid-template-columns: 190px 1fr; gap: 14px; align-items: baseline;
+  padding: 9px 2px; border-bottom: 1px solid var(--border); }
+.cmds-line:last-child { border-bottom: 0; }
+.cmds-left { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.cmds-name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13.5px; font-weight: 600; color: var(--text); }
+.cmds-op { font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; }
+.cmds-text { color: var(--text); font-size: 14px; line-height: 1.55; }
+.cmds-old { color: var(--muted); font-size: 12.5px; }
+.cmds-incat { color: var(--muted); font-size: 12.5px; }
+
+@media (max-width: 620px) {
+  .cmds-line { grid-template-columns: 1fr; gap: 3px; }
+}
 `;
