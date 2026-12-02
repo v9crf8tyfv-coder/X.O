@@ -40,6 +40,8 @@ export const PANEL_SECTIONS: PanelSectionDef[] = [
   { id: 'launcher', label: 'Launcher', icon: '🚀', defaultLevel: 90, group: 5 },
   { id: 'customitems', label: 'Items custom', icon: '🛠️', defaultLevel: 50, group: 5 },
   { id: 'commandes', label: 'Commandes', icon: '⌨️', defaultLevel: 45, group: 5 },
+  // Gestion Bug : dev / responsable / cofonda / fonda (level >= responsable OU grade dev).
+  { id: 'gestionbug', label: 'Gestion Bug', icon: '🐛', defaultLevel: 70, extraGrade: 'dev', group: 5 },
   { id: 'cmdblocks', label: 'Command blocks', icon: '🧱', defaultLevel: 90, group: 5 },
   { id: 'automsg', label: 'Messages auto', icon: '💬', defaultLevel: 45, group: 5 },
   { id: 'linkemeria', label: 'Link Emeria', icon: '🔗', defaultLevel: 50, group: 5 },
