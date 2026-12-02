@@ -28,6 +28,8 @@ export const PANEL_SECTIONS: PanelSectionDef[] = [
   // — Groupe 3 : gestion —
   { id: 'formation', label: 'Gestion Formation', icon: '🎓', defaultLevel: 50, extraGrade: 'modo_x', group: 3 },
   { id: 'sanctions', label: 'Gestion Sanction(s)', icon: '⚖️', defaultLevel: 50, group: 3 },
+  // Gestion Bug Report : dev / responsable / cofonda / fonda (level >= responsable OU grade dev).
+  { id: 'gestionbug', label: 'Gestion Bug Report', icon: '🐛', defaultLevel: 70, extraGrade: 'dev', group: 3 },
   { id: 'serveurs', label: 'Gestion Serveurs', icon: '🖥️', defaultLevel: 90, group: 3 },
   { id: 'reseaux', label: 'Gestion Réseaux', icon: '📡', defaultLevel: 70, soon: true, group: 3 },
   { id: 'site', label: 'Gestion Site', icon: '🔐', defaultLevel: 90, group: 3 },
@@ -40,8 +42,6 @@ export const PANEL_SECTIONS: PanelSectionDef[] = [
   { id: 'launcher', label: 'Launcher', icon: '🚀', defaultLevel: 90, group: 5 },
   { id: 'customitems', label: 'Items custom', icon: '🛠️', defaultLevel: 50, group: 5 },
   { id: 'commandes', label: 'Commandes', icon: '⌨️', defaultLevel: 45, group: 5 },
-  // Gestion Bug : dev / responsable / cofonda / fonda (level >= responsable OU grade dev).
-  { id: 'gestionbug', label: 'Gestion Bug', icon: '🐛', defaultLevel: 70, extraGrade: 'dev', group: 5 },
   { id: 'cmdblocks', label: 'Command blocks', icon: '🧱', defaultLevel: 90, group: 5 },
   { id: 'automsg', label: 'Messages auto', icon: '💬', defaultLevel: 45, group: 5 },
   { id: 'linkemeria', label: 'Link Emeria', icon: '🔗', defaultLevel: 50, group: 5 },

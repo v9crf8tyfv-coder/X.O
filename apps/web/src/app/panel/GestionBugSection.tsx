@@ -65,7 +65,7 @@ export default function GestionBugSection() {
 
   return (
     <div>
-      <h2 className="section-title">Gestion Bug</h2>
+      <h2 className="section-title">Gestion Bug Report</h2>
       <p className="section-sub">
         Les signalements des joueurs (site). Clique sur le titre pour lire le bug complet sur le site.
         Fais avancer le suivi une étape à la fois, ou refuse. À l’application en jeu, choisis l’importance.
