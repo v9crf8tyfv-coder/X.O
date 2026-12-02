@@ -15,7 +15,7 @@ interface Bug {
 
 const SITE = 'https://emeria-site.com/bugreport';
 const STATUS = ['Refusé', 'Signalé', 'Validé par l’équipe', 'Correctif en préparation', 'Correction en cours', 'Corrigé', 'Appliqué en jeu'];
-const CATS: Record<string, string> = { launcher: 'Launcher', divers: 'Divers' };
+const CATS: Record<string, string> = { launcher: 'Launcher', divers: 'Divers', staff: 'Staff', staffop: 'Staff OP' };
 // Importance (dev only) — servira à verser une somme prédéfinie au joueur plus tard.
 const IMP: Record<string, string> = { mineur: 'Mineur', moyen: 'Moyen', majeur: 'Majeur', critique: 'Critique' };
 
