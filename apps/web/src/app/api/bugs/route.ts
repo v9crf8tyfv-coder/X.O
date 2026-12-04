@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { db, hasDatabase } from '@xo/db';
 import { getGrade } from '@xo/shared';
 import { getCurrentAccount } from '@/lib/auth';
-import { RESP_LEVEL } from '@/lib/guard';
+import { ADMIN_LEVEL } from '@/lib/guard';
 
 export const runtime = 'nodejs';
 
@@ -25,12 +25,16 @@ const DEV_KEY = 'dev';
 const AMOUNTS: Record<string, number> = {
   basique: 500, necessaire: 1500, important: 3000, tresimportant: 5000, ultime: 15000, nonclassable: 300,
 };
+const IMP_LABELS: Record<string, string> = {
+  basique: 'Basique', necessaire: 'Nécessaire', important: 'Important',
+  tresimportant: 'Très Important', ultime: 'Ultime', nonclassable: 'Non Classable',
+};
 
 async function requireBugManager(): Promise<{ account: Awaited<ReturnType<typeof getCurrentAccount>> } | { error: NextResponse }> {
   const account = await getCurrentAccount();
   if (!account) return { error: NextResponse.json({ error: 'Non connecté.' }, { status: 401 }) };
   const level = getGrade(account.site_grade).level;
-  const ok = level >= RESP_LEVEL || (account.site_grades ?? []).includes(DEV_KEY);
+  const ok = level >= ADMIN_LEVEL || (account.site_grades ?? []).includes(DEV_KEY);
   if (!ok) return { error: NextResponse.json({ error: 'Accès refusé.' }, { status: 403 }) };
   return { account };
 }
@@ -120,8 +124,10 @@ export async function POST(req: Request) {
     // (table ig_console exécutée par EmeriaCore : /OPgivemoney <pseudo> <montant>). Une seule fois.
     const amount = AMOUNTS[importance] || 0;
     if (author && amount > 0) {
+      // Loggé dans EmeriaLogs : l'acteur porte le dev + l'importance + le montant (do_log=true).
+      const actor = dev + ' [Bug Report #' + id + ' · ' + (IMP_LABELS[importance] || importance) + ' · ' + amount + '$ -> ' + author + ']';
       await db()`create table if not exists ig_console (id bigserial primary key, cmd text not null, actor text, do_log boolean not null default false, processed boolean not null default false, created_at timestamptz not null default now())`;
-      await db()`insert into ig_console (cmd, actor, do_log) values (${'OPgivemoney ' + author + ' ' + amount}, ${'panel-bug'}, false)`;
+      await db()`insert into ig_console (cmd, actor, do_log) values (${'OPgivemoney ' + author + ' ' + amount}, ${actor}, true)`;
     }
     return NextResponse.json({ ok: true });
   }

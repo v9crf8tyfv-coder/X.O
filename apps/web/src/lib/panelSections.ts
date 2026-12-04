@@ -28,8 +28,8 @@ export const PANEL_SECTIONS: PanelSectionDef[] = [
   // — Groupe 3 : gestion —
   { id: 'formation', label: 'Gestion Formation', icon: '🎓', defaultLevel: 50, extraGrade: 'modo_x', group: 3 },
   { id: 'sanctions', label: 'Gestion Sanction(s)', icon: '⚖️', defaultLevel: 50, group: 3 },
-  // Gestion Bug Report : dev / responsable / cofonda / fonda (level >= responsable OU grade dev).
-  { id: 'gestionbug', label: 'Gestion Bug Report', icon: '🐛', defaultLevel: 70, extraGrade: 'dev', group: 3 },
+  // Gestion Bug Report : à partir d'admin (level >= 50) + le grade dev (40).
+  { id: 'gestionbug', label: 'Gestion Bug Report', icon: '🐛', defaultLevel: 50, extraGrade: 'dev', group: 3 },
   { id: 'serveurs', label: 'Gestion Serveurs', icon: '🖥️', defaultLevel: 90, group: 3 },
   { id: 'reseaux', label: 'Gestion Réseaux', icon: '📡', defaultLevel: 70, soon: true, group: 3 },
   { id: 'site', label: 'Gestion Site', icon: '🔐', defaultLevel: 90, group: 3 },
