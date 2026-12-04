@@ -17,6 +17,10 @@ const EMERIA = '<:EmeriaMC:1541095551511298139>';
 /** État du statut posté dans le salon : ouvert, fermé, ou maintenance planifiée (manuelle). */
 export type StatusMode = 'open' | 'close' | 'maintenance';
 
+// Marqueurs des titres d'embed de statut — servent au nettoyage robuste. On ne confond
+// JAMAIS avec une annonce de reset (titres différents) → on ne supprime que du statut.
+const STATUS_MARKERS = ['Serveur OPEN', 'Maintenance en cours', 'Serveur Close'];
+
 /** Poste le message de statut (embed) + ping, et le garde AU-DESSUS des resets. */
 export async function postStatus(client: Client, mode: StatusMode | boolean): Promise<void> {
   // Rétro-compat : certains appels passent encore un booléen (true = open).
@@ -61,6 +65,20 @@ export async function postStatus(client: Client, mode: StatusMode | boolean): Pr
   await msg.pin().catch(() => {}); // le statut reste épinglé en haut
   await msg.react('💜').catch(() => {});
   await msg.react(m === 'open' ? '✅' : m === 'maintenance' ? '🔧' : '🆑').catch(() => {});
+
+  // Nettoyage ROBUSTE : supprime TOUS les anciens messages de statut du bot (y compris les
+  // orphelins laissés quand le bot redémarre entre l'envoi et la sauvegarde de l'id en base
+  // → c'est ça qui faisait "4-5 messages" accumulés). On ne garde QUE le nouveau. Les annonces
+  // de reset (titres différents, cf. STATUS_MARKERS) ne sont jamais touchées.
+  try {
+    const recent = await ch.messages.fetch({ limit: 40 });
+    for (const rm of recent.values()) {
+      if (rm.id === msg.id) continue;
+      if (rm.author.id !== client.user?.id) continue;
+      const title = rm.embeds[0]?.title ?? '';
+      if (STATUS_MARKERS.some((mk) => title.includes(mk))) await rm.delete().catch(() => {});
+    }
+  } catch { /* ignore */ }
 
   // Nettoyage : désépingle les anciens statuts + supprime les notices "X.O a épinglé un message".
   try {

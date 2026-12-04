@@ -1,7 +1,7 @@
 import {
   ActionRowBuilder, ButtonBuilder, ButtonStyle,
   ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, MessageFlags,
-  type Client, type Guild, type TextChannel,
+  type Client, type Guild, type TextChannel, type Message,
 } from 'discord.js';
 import { CHANNELS } from '@xo/shared';
 import { db, hasDatabase } from '@xo/db';
@@ -20,6 +20,22 @@ function emojiUrl(guild: Guild | null, name: string): string | undefined {
 function emojiTag(guild: Guild | null, name: string): string {
   const e = guild?.emojis.cache.find((em) => em.name === name);
   return e ? e.toString() : '';
+}
+
+/** Extrait tout le texte d'un message (contenu + composants V2 imbriqués) pour le nettoyage. */
+function effMsgText(m: Message): string {
+  let t = m.content || '';
+  const walk = (comps: unknown[]): void => {
+    for (const c of comps || []) {
+      const node = c as { content?: unknown; data?: { content?: unknown; components?: unknown }; components?: unknown };
+      const content = node?.content ?? node?.data?.content;
+      if (typeof content === 'string') t += '\n' + content;
+      const kids = (node?.components ?? node?.data?.components) as unknown[] | undefined;
+      if (Array.isArray(kids)) walk(kids);
+    }
+  };
+  walk((m.components as unknown[]) || []);
+  return t;
 }
 
 /** Neutralise le markdown dans un pseudo (ex "_Roi_tortue_" ne devient pas italique). */
@@ -172,28 +188,45 @@ export async function publishEffectif(client: Client): Promise<void> {
     .addTextDisplayComponents(new TextDisplayBuilder().setContent("__**Envie de rejoindre l'équipe ?**__\nLes candidatures se font sur le forum :"))
     .addActionRowComponents(recruitRow);
 
-  // ID du message d'effectif : cache RAM d'abord (survit aux erreurs DB), puis DB.
-  let id = _cachedEffId;
-  if (!id) {
+  // allowedMentions parse:[] -> les mentions s'affichent mais ne PINGENT personne.
+  const payload = { components: [container], flags: MessageFlags.IsComponentsV2 as const, allowedMentions: { parse: [] } };
+  const saveId = async (mid: string): Promise<void> => {
+    _cachedEffId = mid;
     try {
-      const stored = await db()<{ value: string }[]>`select value from bot_state where key = 'effectif_message_id'`;
-      id = stored[0]?.value ?? null;
-    } catch { /* DB indispo → on postera un seul message, mémorisé en RAM */ }
-  }
-  if (id) {
-    const msg = await text.messages.fetch(id).catch(() => null);
+      await db()`insert into bot_state (key, value) values ('effectif_message_id', ${mid}) on conflict (key) do update set value = ${mid}, updated_at = now()`;
+    } catch { /* pas grave : le cache RAM empêche le spam */ }
+  };
+
+  // Chemin rapide : on édite le message déjà connu, sans scanner le salon.
+  if (_cachedEffId) {
+    const msg = await text.messages.fetch(_cachedEffId).catch(() => null);
     if (msg) {
-      // allowedMentions parse:[] -> les mentions s'affichent mais ne PINGENT personne.
-      try { await msg.edit({ components: [container], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } }); _cachedEffId = id; return; }
-      catch { await msg.delete().catch(() => {}); } // ancien message (embed V1) -> on le remplace par le V2
+      try { await msg.edit(payload); return; }
+      catch { /* édition impossible → on bascule sur le nettoyage complet ci-dessous */ }
     }
   }
-  // Aucun message existant (ou remplacement V1->V2) → on poste UN message et on le mémorise.
-  const posted = await text.send({ components: [container], flags: MessageFlags.IsComponentsV2, allowedMentions: { parse: [] } });
-  _cachedEffId = posted.id;
-  try {
-    await db()`insert into bot_state (key, value) values ('effectif_message_id', ${posted.id}) on conflict (key) do update set value = ${posted.id}, updated_at = now()`;
-  } catch { /* pas grave : le cache RAM empêche le spam */ }
+
+  // Cache absente (démarrage) ou édition échouée → NETTOYAGE ROBUSTE : on scanne le salon,
+  // on supprime TOUS les messages d'effectif du bot en trop (orphelins de redémarrage = ce qui
+  // faisait "3 effectifs") et on n'en garde qu'UN, qu'on édite. Les autres messages du bot
+  // (panneau des rôles, etc.) ne sont jamais touchés (filtre sur "Effectif du Staff").
+  const recent = await text.messages.fetch({ limit: 40 }).catch(() => null);
+  let keep: Message | null = null;
+  if (recent) {
+    const mine = [...recent.values()].filter(
+      (mm) => mm.author.id === client.user?.id && effMsgText(mm).includes('Effectif du Staff'),
+    );
+    keep = mine[0] ?? null; // le plus récent (fetch renvoie du + récent au + ancien)
+    for (const extra of mine.slice(1)) await extra.delete().catch(() => {}); // supprime les doublons
+  }
+  if (keep) {
+    try { await keep.edit(payload); await saveId(keep.id); return; }
+    catch { await keep.delete().catch(() => {}); } // vieux format (V1) -> on le remplace
+  }
+
+  // Plus aucun message d'effectif → on en poste UN seul et on le mémorise.
+  const posted = await text.send(payload);
+  await saveId(posted.id);
   } catch (e) {
     console.error('[effectif] publish', e instanceof Error ? e.message : e);
   } finally {
