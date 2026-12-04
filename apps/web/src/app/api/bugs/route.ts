@@ -60,12 +60,14 @@ export async function GET(req: Request) {
   if ('error' in g) return g.error;
   await ensure();
   const cat = new URL(req.url).searchParams.get('category');
+  // Ordre STABLE : on garde l'ordre de création (id). Faire avancer/reculer un palier
+  // NE réordonne PAS la liste (avant : updated_at desc faisait remonter le bug modifié).
   const rows = cat
     ? await db()`select id, author, title, category, status, importance, delivered_by, created_at
                  from bug_reports where category = ${cat}
-                 order by (status in (0,6)) asc, updated_at desc limit 300`
+                 order by id desc limit 300`
     : await db()`select id, author, title, category, status, importance, delivered_by, created_at
-                 from bug_reports order by (status in (0,6)) asc, updated_at desc limit 300`;
+                 from bug_reports order by id desc limit 300`;
   return NextResponse.json({ bugs: rows });
 }
 
