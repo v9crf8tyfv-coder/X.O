@@ -21,6 +21,11 @@ export const runtime = 'nodejs';
 
 const DEV_KEY = 'dev';
 
+// Importance -> somme versée IN-GAME au joueur qui a signalé, à l'application en jeu (étape 6).
+const AMOUNTS: Record<string, number> = {
+  basique: 500, necessaire: 1500, important: 3000, tresimportant: 5000, ultime: 15000, nonclassable: 300,
+};
+
 async function requireBugManager(): Promise<{ account: Awaited<ReturnType<typeof getCurrentAccount>> } | { error: NextResponse }> {
   const account = await getCurrentAccount();
   if (!account) return { error: NextResponse.json({ error: 'Non connecté.' }, { status: 401 }) };
@@ -39,6 +44,10 @@ async function ensure(): Promise<void> {
   await db()`alter table bug_reports add column if not exists category text not null default 'divers'`;
   await db()`alter table bug_reports add column if not exists importance text`;
   await db()`alter table bug_reports add column if not exists delivered_by text`;
+  // Notifications joueur (lues côté site) : posées quand un bug passe appliqué (6) / refusé (0).
+  await db()`create table if not exists bug_notifs (
+    id bigserial primary key, pseudo text not null, bug_id bigint not null,
+    kind text not null, created_at timestamptz not null default now(), read_at timestamptz)`;
 }
 
 export async function GET(req: Request) {
@@ -67,12 +76,24 @@ export async function POST(req: Request) {
   const action = String(body.action || '');
   if (!id) return NextResponse.json({ error: 'id manquant.' }, { status: 400 });
 
-  const cur = await db()`select status from bug_reports where id = ${id} limit 1`;
+  const cur = await db()`select status, author from bug_reports where id = ${id} limit 1`;
   if (!cur.length) return NextResponse.json({ error: 'Bug introuvable.' }, { status: 404 });
   const status = cur[0].status as number;
+  const author = (cur[0].author as string | null) || '';
 
   if (action === 'reject') {
     await db()`update bug_reports set status = 0, updated_at = now() where id = ${id}`;
+    // Notifie le joueur (cloche du site).
+    if (author) await db()`insert into bug_notifs (pseudo, bug_id, kind) values (${author}, ${id}, 'refused')`;
+    return NextResponse.json({ ok: true });
+  }
+
+  if (action === 'back') {
+    // Revenir en arrière — INTERDIT si délivré (appliqué en jeu = 6, verrouillé).
+    if (status === 6) return NextResponse.json({ error: 'Déjà appliqué en jeu — impossible de revenir en arrière.' }, { status: 400 });
+    const target = status === 0 ? 1 : status - 1; // refusé -> rouvre à "Signalé" ; sinon une étape en arrière
+    if (target < 1) return NextResponse.json({ error: 'Déjà à la première étape.' }, { status: 400 });
+    await db()`update bug_reports set status = ${target}, updated_at = now() where id = ${id}`;
     return NextResponse.json({ ok: true });
   }
 
@@ -87,14 +108,21 @@ export async function POST(req: Request) {
 
   if (action === 'deliver') {
     const importance = String(body.importance || '');
-    if (!importance) return NextResponse.json({ error: 'Choisis une importance.' }, { status: 400 });
+    if (!(importance in AMOUNTS)) return NextResponse.json({ error: 'Choisis une importance.' }, { status: 400 });
     if (status !== 5) {
       return NextResponse.json({ error: 'Le bug doit être à l’étape "Corrigé" avant d’être appliqué.' }, { status: 400 });
     }
     const dev = g.account!.minecraft_pseudo || g.account!.username;
     await db()`update bug_reports set status = 6, importance = ${importance}, delivered_by = ${dev}, updated_at = now() where id = ${id}`;
-    // TODO (plus tard) : verser une somme prédéfinie (selon `importance`) au joueur `author` en jeu,
-    // via le pont IG (une seule fois). Pour l'instant : aucun argent (montants non définis).
+    // Notifie le joueur (cloche du site).
+    if (author) await db()`insert into bug_notifs (pseudo, bug_id, kind) values (${author}, ${id}, 'applied')`;
+    // Verse la somme prédéfinie (selon l'importance) au joueur IN-GAME, via le pont console
+    // (table ig_console exécutée par EmeriaCore : /OPgivemoney <pseudo> <montant>). Une seule fois.
+    const amount = AMOUNTS[importance] || 0;
+    if (author && amount > 0) {
+      await db()`create table if not exists ig_console (id bigserial primary key, cmd text not null, actor text, do_log boolean not null default false, processed boolean not null default false, created_at timestamptz not null default now())`;
+      await db()`insert into ig_console (cmd, actor, do_log) values (${'OPgivemoney ' + author + ' ' + amount}, ${'panel-bug'}, false)`;
+    }
     return NextResponse.json({ ok: true });
   }
 

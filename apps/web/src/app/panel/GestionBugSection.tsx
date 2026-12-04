@@ -16,8 +16,15 @@ interface Bug {
 const SITE = 'https://emeria-site.com/bugreport';
 const STATUS = ['Refusé', 'Signalé', 'Validé par l’équipe', 'Correctif en préparation', 'Correction en cours', 'Corrigé', 'Appliqué en jeu'];
 const CATS: Record<string, string> = { launcher: 'Launcher', divers: 'Divers', staff: 'Staff', staffop: 'Staff OP' };
-// Importance (dev only) — servira à verser une somme prédéfinie au joueur plus tard.
-const IMP: Record<string, string> = { mineur: 'Mineur', moyen: 'Moyen', majeur: 'Majeur', critique: 'Critique' };
+// Importance (dev only) -> somme versée IN-GAME au joueur à l'application en jeu.
+const IMP: Record<string, { label: string; amount: number }> = {
+  basique: { label: 'Basique', amount: 500 },
+  necessaire: { label: 'Nécessaire', amount: 1500 },
+  important: { label: 'Important', amount: 3000 },
+  tresimportant: { label: 'Très Important', amount: 5000 },
+  ultime: { label: 'Ultime', amount: 15000 },
+  nonclassable: { label: 'Non Classable', amount: 300 },
+};
 
 function fmtDate(iso: string): string {
   const d = new Date(iso);
@@ -84,7 +91,6 @@ export default function GestionBugSection() {
         : (
           <div className="gb-list">
             {bugs.map((b) => {
-              const terminal = b.status === 0 || b.status === 6;
               return (
                 <div className="gb-row" key={b.id}>
                   <div className="gb-main">
@@ -95,35 +101,41 @@ export default function GestionBugSection() {
                     </div>
                   </div>
                   <div className="gb-state">
+                    <span className="gb-step">{b.status >= 1 && b.status <= 6 ? 'Étape ' + b.status + '/6' : ''}</span>
                     <span className="gb-badge" style={{ color: statusColor(b.status), borderColor: statusColor(b.status) + '66', background: statusColor(b.status) + '1a' }}>
                       {STATUS[b.status]}
                     </span>
-                    {b.status === 6 && b.delivered_by && <span className="gb-deliv">Délivré par {b.delivered_by}{b.importance ? ' · ' + (IMP[b.importance] || b.importance) : ''}</span>}
+                    {b.status === 6 && b.delivered_by && <span className="gb-deliv">Délivré par {b.delivered_by}{b.importance && IMP[b.importance] ? ' · ' + IMP[b.importance].label + ' (' + IMP[b.importance].amount + '$)' : ''}</span>}
                   </div>
-                  {!terminal && (
+                  {b.status === 6 ? (
+                    <div className="gb-locked">Verrouillé</div>
+                  ) : deliverId === b.id ? (
                     <div className="gb-actions">
-                      {b.status >= 1 && b.status <= 4 && (
-                        <button className="gb-btn adv" disabled={busy === b.id} onClick={() => act(b.id, { action: 'advance' })}>
-                          Étape suivante →
+                      <select className="gb-sel" value={imp} onChange={(e) => setImp(e.target.value)}>
+                        <option value="">Importance du bug (= récompense)…</option>
+                        {Object.keys(IMP).map((k) => <option key={k} value={k}>{IMP[k].label} · {IMP[k].amount}$</option>)}
+                      </select>
+                      <button className="gb-btn ok" disabled={!imp || busy === b.id} onClick={() => act(b.id, { action: 'deliver', importance: imp })}>Confirmer l’application</button>
+                      <button className="gb-btn" onClick={() => { setDeliverId(0); setImp(''); }}>Annuler</button>
+                    </div>
+                  ) : (
+                    <div className="gb-actions">
+                      {(b.status >= 2 || b.status === 0) && (
+                        <button className="gb-btn" title="Revenir à l’étape précédente" disabled={busy === b.id} onClick={() => act(b.id, { action: 'back' })}>
+                          {b.status === 0 ? 'Rouvrir' : 'Revenir'}
                         </button>
                       )}
-                      {b.status === 5 && (
-                        deliverId === b.id ? (
-                          <span className="gb-deliver-box">
-                            <select className="gb-sel" value={imp} onChange={(e) => setImp(e.target.value)}>
-                              <option value="">Importance…</option>
-                              {Object.keys(IMP).map((k) => <option key={k} value={k}>{IMP[k]}</option>)}
-                            </select>
-                            <button className="gb-btn adv" disabled={!imp || busy === b.id} onClick={() => act(b.id, { action: 'deliver', importance: imp })}>Appliquer</button>
-                            <button className="gb-btn" onClick={() => { setDeliverId(0); setImp(''); }}>Annuler</button>
-                          </span>
-                        ) : (
-                          <button className="gb-btn adv" onClick={() => { setDeliverId(b.id); setImp(''); }}>Appliquer en jeu</button>
-                        )
+                      {b.status >= 1 && b.status <= 4 && (
+                        <button className="gb-btn adv" disabled={busy === b.id} onClick={() => act(b.id, { action: 'advance' })}>Avancer</button>
                       )}
-                      <button className="gb-btn rej" disabled={busy === b.id} onClick={() => { if (confirm('Refuser ce bug ?')) act(b.id, { action: 'reject' }); }}>
-                        Refuser
-                      </button>
+                      {b.status === 5 && (
+                        <button className="gb-btn ok" onClick={() => { setDeliverId(b.id); setImp(''); }}>Appliquer en jeu</button>
+                      )}
+                      {b.status !== 0 && (
+                        <button className="gb-btn rej" disabled={busy === b.id} onClick={() => { if (confirm('Refuser ce bug ?')) act(b.id, { action: 'reject' }); }}>
+                          Refuser
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -155,7 +167,10 @@ export default function GestionBugSection() {
         .gb-btn { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
         .gb-btn:disabled { opacity: .5; cursor: default; }
         .gb-btn.adv { border-color: var(--accent); color: #fff; background: var(--accent); }
+        .gb-btn.ok { border-color: #3fae6a; color: #fff; background: #3fae6a; }
         .gb-btn.rej:hover { border-color: #d64545; color: #ff9b9b; }
+        .gb-step { font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 2px; }
+        .gb-locked { font-size: 12px; color: var(--muted); font-style: italic; white-space: nowrap; }
       `}</style>
     </div>
   );
