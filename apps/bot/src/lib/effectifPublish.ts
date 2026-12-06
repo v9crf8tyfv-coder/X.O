@@ -171,10 +171,16 @@ export async function publishEffectif(client: Client): Promise<void> {
     if (e) b.setEmoji({ id: e.id, name: e.name ?? undefined });
     return b;
   };
-  const recruitRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
-    recruitBtn('Recrutement Modérateur', 'LogoModo', 'sub=2'),
-    recruitBtn('Recrutement Buildeur', 'LogoBuildeur', 'sub=4'),
+  // Un bouton par ligne (chacun dans sa propre ActionRow) pour les empiler verticalement,
+  // dans l'ordre : Communication, Buildeur, Modérateur.
+  const recruitRowCom = new ActionRowBuilder<ButtonBuilder>().addComponents(
     recruitBtn('Recrutement Communication', 'LogoCom', 'sub=5'),
+  );
+  const recruitRowBuild = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    recruitBtn('Recrutement Buildeur', 'LogoBuildeur', 'sub=4'),
+  );
+  const recruitRowModo = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    recruitBtn('Recrutement Modérateur', 'LogoModo', 'sub=2'),
   );
 
   // Container Components V2 : rend comme un embed (barre d'accent) mais contient les BOUTONS
@@ -186,7 +192,7 @@ export async function publishEffectif(client: Client): Promise<void> {
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(description))
     .addSeparatorComponents(new SeparatorBuilder())
     .addTextDisplayComponents(new TextDisplayBuilder().setContent("__**Envie de rejoindre l'équipe ?**__\nLes candidatures se font sur le forum :"))
-    .addActionRowComponents(recruitRow);
+    .addActionRowComponents(recruitRowCom, recruitRowBuild, recruitRowModo);
 
   // allowedMentions parse:[] -> les mentions s'affichent mais ne PINGENT personne.
   const payload = { components: [container], flags: MessageFlags.IsComponentsV2 as const, allowedMentions: { parse: [] } };
