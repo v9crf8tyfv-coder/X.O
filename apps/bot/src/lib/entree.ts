@@ -17,21 +17,10 @@ export const ENTRY_SELECT_ID = 'entry:source';
  * menu déroulant "Comment as-tu connu EmeriaMC ?" — le tout DANS le cadre (comme l'effectif).
  */
 export function buildEntreeMessage() {
-  const title = '# 👋 Bienvenue sur EmeriaMC';
-
-  const fr =
-    '🇫🇷 **Français**\n\n' +
-    'Un monde **Nations** 🏰 pour bâtir ton empire, un **Vanilla** 🌍 authentique, des ' +
-    '**mini-jeux** 🎮 et des **events** 🎉 chaque semaine.\n\n' +
-    'Avant de continuer, indique-nous **comment tu as découvert le serveur** via le menu ci-dessous. 👇\n' +
-    'Une seule réponse suffit pour débloquer l’accès.';
-
-  const en =
-    '🇬🇧 **English**\n\n' +
-    'A **Nations** 🏰 world to build your empire, an authentic **Vanilla** 🌍, ' +
-    '**minigames** 🎮 and weekly **events** 🎉.\n\n' +
-    'Before continuing, tell us **how you discovered the server** using the menu below. 👇\n' +
-    'One answer is enough to unlock full access.';
+  const message =
+    'Hello !\n' +
+    'Indique comment connais-tu **EmeriaMC**.\n' +
+    'Une fois cela fait, tu accéderas au reste du serveur !';
 
   const menu = new StringSelectMenuBuilder()
     .setCustomId(ENTRY_SELECT_ID)
@@ -44,11 +33,8 @@ export function buildEntreeMessage() {
   const row = new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu);
 
   const container = new ContainerBuilder()
-    .setAccentColor(0x2b2d31)
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent(title))
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent(fr))
-    .addSeparatorComponents(new SeparatorBuilder()) // la barre entre FR et EN
-    .addTextDisplayComponents(new TextDisplayBuilder().setContent(en))
+    .setAccentColor(0x95a5a6) // gris
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(message))
     .addSeparatorComponents(new SeparatorBuilder())
     .addActionRowComponents(row);
 

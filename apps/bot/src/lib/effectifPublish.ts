@@ -165,8 +165,16 @@ export async function publishEffectif(client: Client): Promise<void> {
 
   // Boutons de recrutement (liens forum + logos de grade), placés À L'INTÉRIEUR du container V2.
   const FORUM = 'https://emeria-site.com/forum';
+  // Discord ne permet pas de fixer la largeur d'un bouton : on complète les libellés courts
+  // avec des ESPACES CHIFFRE (U+2007, non rognés par Discord), centrés, pour que tous les
+  // boutons (effectif + rôles) aient la même largeur homogène. Largeur cible = 25.
+  const padLabel = (s: string, target = 25): string => {
+    const n = Math.max(0, target - [...s].length);
+    const left = n >> 1;
+    return ' '.repeat(left) + s + ' '.repeat(n - left);
+  };
   const recruitBtn = (label: string, emojiName: string, frag: string): ButtonBuilder => {
-    const b = new ButtonBuilder().setLabel(label).setStyle(ButtonStyle.Link).setURL(FORUM + '#' + frag);
+    const b = new ButtonBuilder().setLabel(padLabel(label)).setStyle(ButtonStyle.Link).setURL(FORUM + '#' + frag);
     const e = guild?.emojis.cache.find((em) => em.name === emojiName);
     if (e) b.setEmoji({ id: e.id, name: e.name ?? undefined });
     return b;

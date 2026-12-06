@@ -30,11 +30,18 @@ export const setupRoles: SlashCommand = {
 
   async execute(interaction) {
     // Un bouton par ligne (chacun dans sa propre ActionRow) pour les empiler verticalement.
+    // Discord ne permet pas de fixer la largeur : on complète les libellés courts avec des
+    // ESPACES CHIFFRE (U+2007, non rognés), centrés, pour une largeur homogène avec l'effectif.
+    const padLabel = (s: string, target = 25): string => {
+      const n = Math.max(0, target - [...s].length);
+      const left = n >> 1;
+      return ' '.repeat(left) + s + ' '.repeat(n - left);
+    };
     const roleRow = (roleId: string, label: string, emoji: string): ActionRowBuilder<ButtonBuilder> =>
       new ActionRowBuilder<ButtonBuilder>().addComponents(
         new ButtonBuilder()
           .setCustomId(`rolebtn:${roleId}`)
-          .setLabel(label)
+          .setLabel(padLabel(label))
           .setEmoji(emoji)
           .setStyle(ButtonStyle.Secondary),
       );
