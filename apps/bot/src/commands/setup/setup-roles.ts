@@ -29,33 +29,20 @@ export const setupRoles: SlashCommand = {
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
 
   async execute(interaction) {
-    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
-      new ButtonBuilder()
-        .setCustomId(`rolebtn:${STATUT_ROLE}`)
-        .setLabel('Statut')
-        .setEmoji('🛠️')
-        .setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder()
-        .setCustomId(`rolebtn:${RESET_MONDE_ROLE}`)
-        .setLabel('Reset Monde')
-        .setEmoji('🌍')
-        .setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder()
-        .setCustomId(`rolebtn:${RESEAUX_ROLE}`)
-        .setLabel('Réseaux')
-        .setEmoji('📢')
-        .setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder()
-        .setCustomId(`rolebtn:${CHANGELOGS_ROLE}`)
-        .setLabel('Changelogs')
-        .setEmoji('📝')
-        .setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder()
-        .setCustomId(`rolebtn:${EVENT_ROLE}`)
-        .setLabel('Event')
-        .setEmoji('🎉')
-        .setStyle(ButtonStyle.Secondary),
-    );
+    // Un bouton par ligne (chacun dans sa propre ActionRow) pour les empiler verticalement.
+    const roleRow = (roleId: string, label: string, emoji: string): ActionRowBuilder<ButtonBuilder> =>
+      new ActionRowBuilder<ButtonBuilder>().addComponents(
+        new ButtonBuilder()
+          .setCustomId(`rolebtn:${roleId}`)
+          .setLabel(label)
+          .setEmoji(emoji)
+          .setStyle(ButtonStyle.Secondary),
+      );
+    const rowStatut = roleRow(STATUT_ROLE, 'Statut', '🛠️');
+    const rowReset = roleRow(RESET_MONDE_ROLE, 'Reset Monde', '🌍');
+    const rowReseaux = roleRow(RESEAUX_ROLE, 'Réseaux', '📢');
+    const rowChangelogs = roleRow(CHANGELOGS_ROLE, 'Changelogs', '📝');
+    const rowEvent = roleRow(EVENT_ROLE, 'Event', '🎉');
 
     // Container Components V2 : les boutons sont DANS le cadre (comme NG), pas en dessous.
     const container = new ContainerBuilder()
@@ -69,7 +56,7 @@ export const setupRoles: SlashCommand = {
           '📝 **Changelogs** — Être notifié des mises à jour et nouveautés du serveur\n' +
           '🎉 **Event** — Être notifié quand un event est lancé',
       ))
-      .addActionRowComponents(row);
+      .addActionRowComponents(rowStatut, rowReset, rowReseaux, rowChangelogs, rowEvent);
     await publishOrUpdatePanel(interaction.channel as TextChannel, 'panel_roles', { components: [container], flags: MessageFlags.IsComponentsV2 });
     await interaction.reply({
       embeds: [successEmbed('Menu de rôles à jour', 'Le menu de rôles a été mis à jour (ou posté). Les réactions/boutons sont conservés.')],
