@@ -37,6 +37,7 @@ import BackgroundSection from './BackgroundSection';
 import EntryStatsSection from './EntryStatsSection';
 import Skins3DSection from './Skins3DSection';
 import DaSection from './DaSection';
+import RecapParlementSection from './RecapParlementSection';
 import AffichesSection from './AffichesSection';
 import LinkEmeriaSection from './LinkEmeriaSection';
 import CustomItemsSection from './CustomItemsSection';
@@ -245,6 +246,8 @@ export default function PanelClient({ account }: Props) {
           <Skins3DSection />
         ) : current.id === 'da' ? (
           <DaSection />
+        ) : current.id === 'parlement' ? (
+          <RecapParlementSection />
         ) : current.id === 'launcher' ? (
           <LauncherSection />
         ) : current.id === 'support' ? (

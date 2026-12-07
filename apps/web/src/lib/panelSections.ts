@@ -35,6 +35,7 @@ export const PANEL_SECTIONS: PanelSectionDef[] = [
   { id: 'site', label: 'Gestion Site', icon: '🔐', defaultLevel: 90, group: 3 },
   // — Groupe 4 : visuel —
   { id: 'da', label: 'DA', icon: '🎨', defaultLevel: 40, group: 4 },
+  { id: 'parlement', label: 'Récap Parlement', icon: '🏛️', defaultLevel: 50, group: 4 },
   { id: 'affiches', label: 'Affiches', icon: '🪧', defaultLevel: 50, group: 4 },
   { id: 'skins3d', label: 'Skins 3D', icon: '🧍', defaultLevel: 90, group: 4 },
   { id: 'fond', label: 'Arrière-plan site', icon: '🖼️', defaultLevel: 70, group: 4 },
