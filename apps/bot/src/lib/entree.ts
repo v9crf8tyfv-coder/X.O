@@ -18,9 +18,9 @@ export const ENTRY_SELECT_ID = 'entry:source';
  */
 export function buildEntreeMessage() {
   const message =
-    'Hello !\n' +
+    'Salut !\n' +
     'Indique comment connais-tu **EmeriaMC**.\n' +
-    'Une fois cela fait, tu accéderas au reste du serveur !';
+    'Une fois cela fait, **tu accéderas au reste du serveur !**';
 
   const menu = new StringSelectMenuBuilder()
     .setCustomId(ENTRY_SELECT_ID)
