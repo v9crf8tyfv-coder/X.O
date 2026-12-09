@@ -18,7 +18,7 @@ export const ENTRY_SELECT_ID = 'entry:source';
  */
 export function buildEntreeMessage() {
   const message =
-    'Salut !\n' +
+    '# **Salut !**\n' +
     'Indique comment connais-tu **EmeriaMC**.\n' +
     'Une fois cela fait, **tu accéderas au reste du serveur !**';
 
