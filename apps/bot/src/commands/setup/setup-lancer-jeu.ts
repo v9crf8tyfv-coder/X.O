@@ -50,7 +50,7 @@ export const setupLancerJeu: SlashCommand = {
     }
 
     const intro =
-      '# Launcher EmeriaMC\n\n' +
+      '# 🚀 Launcher EmeriaMC\n\n' +
       'Chaque launcher te permettra d’installer et de lancer facilement le serveur avec la configuration nécessaire.\n\n' +
       '> Si tu rencontres un problème lors de **l’installation ou du lancement**, n’hésite pas à contacter notre équipe sur le **Support**.\n\n' +
       'Bon jeu et bienvenue sur EmeriaMC !';
