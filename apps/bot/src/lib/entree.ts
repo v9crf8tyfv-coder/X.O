@@ -18,7 +18,7 @@ export const ENTRY_SELECT_ID = 'entry:source';
  */
 export function buildEntreeMessage() {
   const message =
-    '# **Salut !**\n' +
+    '# **Salut !** <:Pikachu_salut:1521595480554082425>\n' +
     'Indique comment connais-tu **EmeriaMC**.\n' +
     'Une fois cela fait, **tu accéderas au reste du serveur !**';
 
@@ -33,7 +33,7 @@ export function buildEntreeMessage() {
   const row = new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(menu);
 
   const container = new ContainerBuilder()
-    .setAccentColor(0x95a5a6) // gris
+    .setAccentColor(0x2b2d31) // gris Discord (même que l'embed Launcher EmeriaMC)
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(message))
     .addSeparatorComponents(new SeparatorBuilder())
     .addActionRowComponents(row);
