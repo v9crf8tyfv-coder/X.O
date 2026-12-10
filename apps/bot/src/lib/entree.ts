@@ -18,7 +18,7 @@ export const ENTRY_SELECT_ID = 'entry:source';
  */
 export function buildEntreeMessage() {
   const message =
-    '# **Salut !** <:Pikachu_salut:1521595480554082425>\n' +
+    '# **Salut !** 👋\n' +
     'Indique comment connais-tu **EmeriaMC**.\n' +
     'Une fois cela fait, **tu accéderas au reste du serveur !**';
 
