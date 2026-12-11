@@ -27,7 +27,7 @@ export const COMMAND_CATEGORIES: CommandCategory[] = [
       { cmd: 'pay', desc: 'Payer un joueur : /pay <pseudo> <montant>.' },
       { cmd: 'mary', desc: 'Don pour le mariage (1 par heure, ajoute à la banque serveur).' },
       { cmd: 'OPpay', op: true, old: 'payop', desc: 'Transfert forcé entre 2 joueurs : /OPpay <perdant> <gagnant> <montant>.' },
-      { cmd: 'OPgivemoney', op: true, old: 'givemoney', desc: "Ajoute de l'argent à un joueur : /OPgivemoney <cible> <montant>." },
+      { cmd: 'OPgivemoney', op: true, old: 'givemoney', desc: "Ajoute de l'argent à un joueur : /OPgivemoney <cible> <montant>. Cible 'serveur' pour alimenter la banque." },
       { cmd: 'OPremovemoney', op: true, old: 'removemoney', desc: "Retire de l'argent à un joueur : /OPremovemoney <cible> <montant>." },
       { cmd: 'OPsetmoney', op: true, old: 'setmoney', desc: "Fixe l'argent d'un joueur : /OPsetmoney <pseudo> <montant>." },
       { cmd: 'OPservbank', op: true, old: 'servbank', desc: 'Voir la banque serveur.' },
@@ -163,6 +163,17 @@ export const COMMAND_CATEGORIES: CommandCategory[] = [
       { cmd: 'bhomes', desc: 'Liste des homes builder.' },
       { cmd: 'bsethome', desc: 'Définir un home builder.' },
       { cmd: 'bdelhome', desc: 'Supprimer un home builder.' },
+    ],
+  },
+  {
+    id: 'regions',
+    label: 'Régions (protection)',
+    commands: [
+      { cmd: 'rg', desc: 'Donne la hache de sélection de région (clic gauche = coin 1, clic droit = coin 2), puis /rg confirme <nom>. Perm emeria.rg.' },
+      { cmd: 'rg confirme', desc: 'Enregistre la région sélectionnée (zone protégée) : /rg confirme <nom>.' },
+      { cmd: 'rg delete', desc: 'Supprime une région protégée : /rg delete <nom>.' },
+      { cmd: 'rg annule', desc: 'Annule la sélection de région en cours.' },
+      { cmd: 'rgsel', desc: 'Efface la sélection de région en cours + le contour de particules.' },
     ],
   },
   {
