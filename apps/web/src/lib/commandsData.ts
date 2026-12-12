@@ -69,6 +69,9 @@ export const COMMAND_CATEGORIES: CommandCategory[] = [
       { cmd: 'delhome', desc: 'Supprimer une de ses maisons.' },
       { cmd: 'OPhomedel', op: true, old: 'homedel', desc: "Supprimer la maison d'un joueur : /OPhomedel <pseudo>." },
       { cmd: 'OPhometp', op: true, old: 'hometp', desc: "Se téléporter à la maison d'un joueur : /OPhometp <pseudo>." },
+      { cmd: 'OPlockdim', op: true, desc: "Verrouiller une dimension pour /home : /OPlockdim <dim|namespace>. Un home dans une dimension verrouillée n'est utilisable que si on s'y trouve déjà (planètes). Un namespace seul (ex galacticraft) verrouille tout le mod. Perm use.lockdim." },
+      { cmd: 'OPunlockdim', op: true, desc: 'Déverrouiller une dimension pour /home : /OPunlockdim <dim|namespace>.' },
+      { cmd: 'OPlockdims', op: true, desc: 'Lister les dimensions verrouillées pour /home.' },
     ],
   },
   {
