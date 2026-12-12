@@ -178,7 +178,7 @@ export default function LauncherSection() {
   }
   useEffect(() => { load(); loadBackup(); loadServerCfg(); loadGdrive(); loadDatapacks(); }, []);
 
-  /** Restaure le manifeste depuis la sauvegarde automatique (au cas où une manip a tout effacé). */
+  /** Restaure le manifeste depuis la dernière sauvegarde MANUELLE (au cas où une manip a tout effacé). */
   async function restore() {
     if (!confirm('Restaurer la dernière sauvegarde du launcher ? La liste actuelle sera remplacée par la sauvegarde.')) return;
     setError('');
@@ -438,12 +438,12 @@ export default function LauncherSection() {
     setImplemented(true);
     await refreshManifest();
   }
-  /** Force une sauvegarde de l'état COURANT du manifest (point de restauration). */
+  /** Sauvegarde MANUELLE de l'état COURANT du manifest (seul moyen de créer un point de restauration). */
   async function forceSave() {
     setError(''); setSaveMsg('Sauvegarde…');
     const r = await fetch('/api/launcher/restore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ save: true }) });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { setSaveMsg('Sauvegarde forcée. Tu pourras restaurer cet état si besoin.'); loadBackup(); }
+    if (r.ok) { setSaveMsg('Mods sauvegardés. Cet état pourra être restauré si besoin.'); loadBackup(); }
     else { setSaveMsg(''); setError(j.error || 'Échec de la sauvegarde.'); }
   }
 
@@ -540,7 +540,7 @@ export default function LauncherSection() {
           style={{ display: 'inline-block', textDecoration: 'none' }}>
           Redémarrer le serveur
         </a>
-        <button className="btn-sec" onClick={forceSave}>Forcer la sauvegarde des mods</button>
+        <button className="btn-sec" onClick={forceSave}>Sauvegarder les mods</button>
         {saveMsg && <span className="lchr-hint">{saveMsg}</span>}
         <span className="lchr-hint">Ouvre OMGServ — clique "Redémarrer" pour appliquer les mods sur le serveur.</span>
       </div>

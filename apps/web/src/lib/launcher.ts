@@ -211,16 +211,11 @@ export async function uploadPublicImage(
 export async function putManifest(release: Release, manifest: Manifest): Promise<void> {
   // Recharge la release pour avoir l'asset manifest.json à jour avant suppression
   const fresh = await getModsRelease();
-  // Sauvegarde de sécurité : on garde une copie du manifeste courant AVANT d'écraser,
-  // mais uniquement s'il est non vide (pour ne jamais écraser une bonne sauvegarde par du vide).
-  try {
-    const current = await getManifest(fresh);
-    if (!isEmptyManifest(current)) {
-      await uploadAsset(fresh, BACKUP_NAME, Buffer.from(JSON.stringify(current, null, 2)), 'application/json');
-    }
-  } catch {
-    /* manifeste courant illisible -> on ne touche pas à la sauvegarde existante, et on continue */
-  }
+  // IMPORTANT : plus de sauvegarde AUTOMATIQUE ici. Avant, chaque écriture copiait le
+  // manifeste courant dans la sauvegarde — donc un état cassé (ex : 4 mods après un bug)
+  // écrasait une bonne sauvegarde (70 mods). La sauvegarde est désormais 100 % MANUELLE
+  // (bouton « Sauvegarder les mods » -> saveBackupNow) : elle ne contient QUE des états
+  // que le staff a explicitement validés, jamais un état accidentel.
   const data = Buffer.from(JSON.stringify(manifest, null, 2));
   await uploadAsset(fresh, 'manifest.json', data, 'application/json');
 }
