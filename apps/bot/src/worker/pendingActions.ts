@@ -16,6 +16,7 @@ import {
   RP_GRADES,
   RP_ROLE_ID,
   DISPATCH,
+  EXTERNAL_GUILD_ROLES,
 } from '@xo/shared';
 import { ENV } from '../env.js';
 import { publishEffectif } from '../lib/effectifPublish.js';
@@ -109,16 +110,20 @@ function allRoleIdsForGrade(gradeKey: string): string[] {
 }
 
 /**
- * Rôle-TAG du Discord staff correspondant aux grades du membre :
- *  Admin -> op ; Modo/Modo Test/Modo X -> modo ; tout autre grade staff -> staff.
- * Renvoie null si le membre n'a aucun grade.
+ * Rôles-TAG du Discord staff, CUMULATIFS (plusieurs possibles) :
+ *  - staff : TOUS les staff, quel que soit le grade ;
+ *  - modo  : EN PLUS, si Modo / Modo Test / Modo X ;
+ *  - op    : EN PLUS, si Admin ou Super-Modérateur.
+ * Renvoie [] si le membre n'a aucun grade.
  */
-function desiredTagRole(grades: string[]): string | null {
-  if (grades.includes('admin')) return STAFF_TAG_ROLE_IDS.op;
+function desiredTagRoles(grades: string[]): string[] {
+  if (grades.length === 0) return [];
+  const tags: string[] = [STAFF_TAG_ROLE_IDS.staff]; // tag staff pour tout le monde
   if (grades.some((g) => g === 'modo' || g === 'modo_test' || g === 'modo_x'))
-    return STAFF_TAG_ROLE_IDS.modo;
-  if (grades.length > 0) return STAFF_TAG_ROLE_IDS.staff;
-  return null;
+    tags.push(STAFF_TAG_ROLE_IDS.modo);
+  if (grades.includes('admin') || grades.includes('supermodo'))
+    tags.push(STAFF_TAG_ROLE_IDS.op);
+  return tags;
 }
 
 async function processAction(client: Client, guild: Guild, a: PendingAction): Promise<void> {
@@ -176,6 +181,54 @@ async function processAction(client: Client, guild: Guild, a: PendingAction): Pr
   await reconcileInternalRolesAnywhere(client, a).catch((e) =>
     console.error('[worker] rôles grades internes échoués', e),
   );
+
+  // Serveurs Discord COM et RP : rôles Resp Com/RP, tags, Responsable, OP (SM/Admin), graphiste.
+  await reconcileExternalGuilds(client, a).catch((e) =>
+    console.error('[worker] rôles com/rp échoués', e),
+  );
+}
+
+/**
+ * Réconcilie les rôles des serveurs Discord COM et RP (séparés du staff/communauté) à
+ * chaque rank/derank. Pour chaque serveur : calcule les rôles voulus d'après les grades,
+ * et pose/retire UNIQUEMENT les rôles gérés par ce système (EXTERNAL_GUILD_ROLES). Ne touche
+ * ni la communauté ni le jeu. No-op si le bot n'est pas sur le serveur ou si le membre n'y est pas.
+ */
+async function reconcileExternalGuilds(client: Client, a: PendingAction): Promise<void> {
+  const grades = a.type === 'staff.remove' ? [] : a.grades;
+  const isOp = grades.includes('supermodo') || grades.includes('admin'); // "OP" = SM ou Admin
+  for (const side of ['com', 'rp'] as const) {
+    const conf = EXTERNAL_GUILD_ROLES[side];
+    const envId = side === 'com' ? ENV.DISCORD_COM_GUILD_ID : ENV.DISCORD_RP_GUILD_ID;
+    const guildId = envId || conf.guildId;
+    if (!guildId) continue;
+    const guild = await client.guilds.fetch(guildId).catch(() => null);
+    if (!guild) continue; // bot pas présent sur ce serveur
+    const member = await findMember(guild, a.discord_tag).catch(() => null);
+    if (!member) continue; // membre pas (encore) sur ce serveur
+
+    // Rôles voulus d'après les grades + OP.
+    const desired = new Set<string>();
+    for (const [g, roles] of Object.entries(conf.byGrade)) {
+      if (grades.includes(g)) for (const r of roles) desired.add(r);
+    }
+    if (isOp && conf.opRole) desired.add(conf.opRole);
+
+    // Tous les rôles gérés par ce système sur ce serveur (pour retirer ce qui ne doit plus y être).
+    const managed = new Set<string>();
+    for (const roles of Object.values(conf.byGrade)) for (const r of roles) managed.add(r);
+    if (conf.opRole) managed.add(conf.opRole);
+
+    for (const roleId of managed) {
+      if (!exists(guild, roleId)) continue; // rôle absent de ce serveur -> on ignore
+      const has = member.roles.cache.has(roleId);
+      if (desired.has(roleId) && !has) {
+        await member.roles.add(roleId, `Grade staff ${side} (site)`).catch(() => {});
+      } else if (!desired.has(roleId) && has) {
+        await member.roles.remove(roleId, `MAJ staff ${side} (site)`).catch(() => {});
+      }
+    }
+  }
 }
 
 /**
@@ -253,10 +306,9 @@ async function reconcileGuildRoles(guild: Guild, member: GuildMember, a: Pending
   const transverse = highest >= GRADES.responsable.level ? RESP_PLUS_ROLE_ID : STAFF_ROLE_ID;
   if (exists(guild, transverse)) desired.add(transverse);
 
-  // Discord STAFF : tag modo / op / staff selon le grade (en plus du rôle de grade).
+  // Discord STAFF : tags cumulatifs (staff pour tous + modo + op) en plus des rôles de grade.
   if (isStaffGuild) {
-    const tag = desiredTagRole(a.grades);
-    if (tag && exists(guild, tag)) desired.add(tag);
+    for (const tag of desiredTagRoles(a.grades)) if (exists(guild, tag)) desired.add(tag);
   }
 
   // Rôles gérés par la Gestion Staff (jamais fonda/co-fonda) → on réconcilie

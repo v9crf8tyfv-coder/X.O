@@ -42,6 +42,8 @@ export const TICKET_OMNIPRESENT_GRADES = ['fondateur', 'cofondateur', 'responsab
 export const STAFF_GUILD_ROLE_IDS: Record<string, string> = {
   responsable: '1548681983050121477',
   admin: '1548682096090808495',
+  supermodo: '1548682418926518384',
+  dev: '1577750413497602058',
   modo_x: '1548682473150619648',
   modo: '1548682543161810995',
   modo_test: '1548682651983028355',
@@ -202,6 +204,43 @@ export const DISPATCH = {
   rp: { roleId: '1552732934098911262', guildEnv: 'DISCORD_RP_GUILD_ID', managerGrade: 'opresp_rp', label: 'RP' },
 } as const;
 export type DispatchSide = keyof typeof DISPATCH;
+
+/** IDs des serveurs Discord Com et RP (séparés du staff/communauté). Fournis en dur
+ *  pour ne pas dépendre des variables d'env (souvent absentes), avec override possible
+ *  via DISCORD_COM_GUILD_ID / DISCORD_RP_GUILD_ID. */
+export const COM_GUILD_ID = '1552735625260834969';
+export const RP_GUILD_ID = '1552731546392199258';
+
+/**
+ * Rôles posés AUTOMATIQUEMENT sur les serveurs Discord Com et RP à chaque rank/derank
+ * d'une carte staff (EN PLUS de la communauté/staff, qui ne sont pas touchés ici).
+ *  - byGrade : si la carte contient ce grade, on donne ces rôles sur ce serveur.
+ *  - opRole  : donné si le staff est "OP" (Super-Modérateur ou Admin).
+ * Réconcilié : on ne touche QU'À ces rôles ; retirés automatiquement au derank.
+ */
+export const EXTERNAL_GUILD_ROLES: Record<
+  'com' | 'rp',
+  { guildId: string; byGrade: Record<string, string[]>; opRole?: string }
+> = {
+  com: {
+    guildId: COM_GUILD_ID,
+    byGrade: {
+      opresp_com: ['1552735838062911650', '1552736014966194216'], // Responsable Com + tag Com
+      resp_com: ['1552735838062911650', '1552736014966194216'], // Resp. Com (spécialisé) : même rôle
+      com: ['1558565320011288697', '1552736014966194216'], // Communication/Graphiste + tag Com
+      responsable: ['1558565156571578380'], // Responsable (rôle "responsable" sur la Com)
+    },
+    opRole: '1552735930220159088', // SM / Admin -> OP sur la Com
+  },
+  rp: {
+    guildId: RP_GUILD_ID,
+    byGrade: {
+      opresp_rp: ['1552732934098911262', '1552733672753336340'], // Responsable RP + tag RP
+      responsable: ['1581790921492537547'], // Responsable (rôle "responsable" sur le RP)
+    },
+    opRole: '1552733038625030194', // SM / Admin -> OP sur le RP
+  },
+};
 
 /**
  * Emojis Discord "logo de grade" (clé de LOGO -> NOM de l'emoji custom sur le serveur).
