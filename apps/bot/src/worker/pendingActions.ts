@@ -172,6 +172,13 @@ async function processAction(client: Client, guild: Guild, a: PendingAction): Pr
         await reconcileGuildRoles(staffGuild, staffMember, a).catch((e) =>
           console.error('[worker] rôles Discord staff échoués', e),
         );
+        // Retrait TOTAL du staff -> on l'expulse du Discord staff (seulement celui-là).
+        // Jamais le propriétaire du serveur ; échoue en silence si le bot n'a pas le droit.
+        if (a.type === 'staff.remove' && staffMember.id !== staffGuild.ownerId) {
+          await staffMember.kick('Retrait du staff (site)').catch((e) =>
+            console.error('[worker] expulsion Discord staff échouée', e instanceof Error ? e.message : e),
+          );
+        }
       }
     }
   }
