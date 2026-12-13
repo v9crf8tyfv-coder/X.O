@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db, hasDatabase } from '@xo/db';
-import { panelLevel } from '@xo/shared';
+import { getGrade } from '@xo/shared';
 import { getCurrentAccount } from '@/lib/auth';
 import { ADMIN_LEVEL } from '@/lib/guard';
 
@@ -33,7 +33,7 @@ const IMP_LABELS: Record<string, string> = {
 async function requireBugManager(): Promise<{ account: Awaited<ReturnType<typeof getCurrentAccount>> } | { error: NextResponse }> {
   const account = await getCurrentAccount();
   if (!account) return { error: NextResponse.json({ error: 'Non connecté.' }, { status: 401 }) };
-  const level = panelLevel(account.site_grade); // Super-Modo = Admin sur le panel
+  const level = getGrade(account.site_grade).level; // niveau RÉEL : le Super-Modo n'accède PAS au Bug Report (seul Admin+ ou grade Dev)
   const ok = level >= ADMIN_LEVEL || (account.site_grades ?? []).includes(DEV_KEY);
   if (!ok) return { error: NextResponse.json({ error: 'Accès refusé.' }, { status: 403 }) };
   return { account };

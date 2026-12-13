@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getGrade, ALL_GRADES } from '@xo/shared';
+import { getGrade, ALL_GRADES, panelLevel } from '@xo/shared';
 import { requireLevel, FOUNDER_LEVEL, ADMIN_LEVEL } from '@/lib/guard';
 import { listLinks, addLink, removeLink } from '@/lib/links';
 import { igSurveil } from '@/lib/igSurveil';
@@ -10,7 +10,7 @@ export const runtime = 'nodejs';
 export async function GET() {
   const g = await requireLevel(ADMIN_LEVEL); // admin et au-dessus
   if (g instanceof NextResponse) return g;
-  const myLevel = getGrade(g.account.site_grade).level;
+  const myLevel = panelLevel(g.account.site_grade); // Super-Modo = Admin sur le panel
   const links = await listLinks();
   return NextResponse.json(links.filter((l) => getGrade(l.grade).level <= myLevel));
 }
@@ -19,7 +19,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const g = await requireLevel(ADMIN_LEVEL);
   if (g instanceof NextResponse) return g;
-  const myLevel = getGrade(g.account.site_grade).level;
+  const myLevel = panelLevel(g.account.site_grade); // Super-Modo = Admin sur le panel
   const { title, url, grade } = await req.json().catch(() => ({}));
   if (!title || !url || !grade) {
     return NextResponse.json({ error: 'Titre, lien et grade requis.' }, { status: 400 });

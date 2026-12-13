@@ -17,6 +17,7 @@ function canSee(viewerGrade: string, staffGrades: string[]): boolean {
   const slvl = topLevel(staffGrades);
   if (vlvl >= GRADES.responsable.level) return slvl < GRADES.cofondateur.level;
   if (vlvl >= GRADES.admin.level) return slvl < GRADES.responsable.level;
+  if (vlvl >= GRADES.supermodo.level) return slvl < GRADES.supermodo.level; // super-modo: uniquement les staff STRICTEMENT en dessous de SM
   return false;
 }
 

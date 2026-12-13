@@ -103,14 +103,18 @@ export default function PanelClient({ account }: Props) {
   // Si des grades précis sont cochés pour une section : seuls ces grades y accèdent.
   // Sinon : accès par défaut (niveau du grade). Les fondateurs voient tout.
   const mine = [account.site_grade, ...(account.site_grades || [])];
+  const isSupermodo = account.site_grade === 'supermodo';
   const sections: Section[] = PANEL_SECTIONS.filter((s) => {
     if (s.founderOnly) return founder; // ex : la config d'accès elle-même
+    // Super-Modo = Admin sur le panel : pour la config d'accès, il compte comme un admin
+    // (sauf sections strictes = cartes staff + bug report, où il reste à son niveau réel).
+    const mineEff = isSupermodo && !s.strictLevel ? [...mine, 'admin'] : mine;
     const allowed = access[s.id];
     if (Array.isArray(allowed) && allowed.length > 0) {
-      if (founder || mine.some((g) => allowed.includes(g))) return true;
+      if (founder || mineEff.some((g) => allowed.includes(g))) return true;
       return Boolean(s.extraGrade && account.site_grades.includes(s.extraGrade));
     }
-    // Cartes staff (strictLevel) : niveau RÉEL, le Super-Modo n'est pas remonté à Admin ici.
+    // Cartes staff / bug report (strictLevel) : niveau RÉEL, le Super-Modo n'est pas remonté à Admin ici.
     const effLevel = s.strictLevel ? grade.level : level;
     if (effLevel >= s.defaultLevel) return true;
     return Boolean(s.extraGrade && account.site_grades.includes(s.extraGrade));
