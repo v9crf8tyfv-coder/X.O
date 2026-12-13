@@ -311,6 +311,9 @@ export function staffNickname(grades: string[], pseudoMc: string): string {
     const r = gradeRank(g);
     if (r > best) { best = r; abbrev = getGrade(g).abbrev ?? ''; }
   }
+  // Responsable et au-dessus (hauts staff) : AUCUN préfixe (ni "R" ni autre), juste le pseudo nu.
+  // (Co-fondateur/Fondateur sont déjà exclus en amont via isFounderTier.)
+  if (best >= gradeRank('responsable')) abbrev = '';
   const nick = abbrev ? `${abbrev} | ${pseudoMc}` : pseudoMc;
   return nick.slice(0, 32);
 }
