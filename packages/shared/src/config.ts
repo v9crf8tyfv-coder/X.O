@@ -220,7 +220,7 @@ export const RP_GUILD_ID = '1552731546392199258';
  */
 export const EXTERNAL_GUILD_ROLES: Record<
   'com' | 'rp',
-  { guildId: string; byGrade: Record<string, string[]>; opRole?: string }
+  { guildId: string; byGrade: Record<string, string[]>; opRole?: string; adminRole?: string }
 > = {
   com: {
     guildId: COM_GUILD_ID,
@@ -231,6 +231,7 @@ export const EXTERNAL_GUILD_ROLES: Record<
       responsable: ['1558565156571578380'], // Responsable (rôle "responsable" sur la Com)
     },
     opRole: '1552735930220159088', // SM / Admin -> OP sur la Com
+    adminRole: '1558869058185859093', // Admin UNIQUEMENT -> rôle Admin sur la Com (en plus de l'OP)
   },
   rp: {
     guildId: RP_GUILD_ID,
@@ -239,6 +240,7 @@ export const EXTERNAL_GUILD_ROLES: Record<
       responsable: ['1581790921492537547'], // Responsable (rôle "responsable" sur le RP)
     },
     opRole: '1552733038625030194', // SM / Admin -> OP sur le RP
+    adminRole: '1581795096406393114', // Admin UNIQUEMENT -> rôle Admin sur le RP (en plus de l'OP)
   },
 };
 

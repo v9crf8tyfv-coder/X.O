@@ -197,6 +197,7 @@ async function processAction(client: Client, guild: Guild, a: PendingAction): Pr
 async function reconcileExternalGuilds(client: Client, a: PendingAction): Promise<void> {
   const grades = a.type === 'staff.remove' ? [] : a.grades;
   const isOp = grades.includes('supermodo') || grades.includes('admin'); // "OP" = SM ou Admin
+  const isAdmin = grades.includes('admin'); // rôle Admin dédié : admin UNIQUEMENT
   for (const side of ['com', 'rp'] as const) {
     const conf = EXTERNAL_GUILD_ROLES[side];
     const envId = side === 'com' ? ENV.DISCORD_COM_GUILD_ID : ENV.DISCORD_RP_GUILD_ID;
@@ -213,11 +214,13 @@ async function reconcileExternalGuilds(client: Client, a: PendingAction): Promis
       if (grades.includes(g)) for (const r of roles) desired.add(r);
     }
     if (isOp && conf.opRole) desired.add(conf.opRole);
+    if (isAdmin && conf.adminRole) desired.add(conf.adminRole);
 
     // Tous les rôles gérés par ce système sur ce serveur (pour retirer ce qui ne doit plus y être).
     const managed = new Set<string>();
     for (const roles of Object.values(conf.byGrade)) for (const r of roles) managed.add(r);
     if (conf.opRole) managed.add(conf.opRole);
+    if (conf.adminRole) managed.add(conf.adminRole);
 
     for (const roleId of managed) {
       if (!exists(guild, roleId)) continue; // rôle absent de ce serveur -> on ignore
