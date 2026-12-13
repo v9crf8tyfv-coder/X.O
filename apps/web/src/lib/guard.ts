@@ -77,3 +77,20 @@ export async function requireRealLevel(
   }
   return { account };
 }
+
+/**
+ * Mode simulation : un fondateur chef (Xtazzking / Orionyx84) peut prévisualiser une
+ * section « comme » un grade donné via ?sim=<grade>. On renvoie ce grade simulé UNIQUEMENT
+ * s'il provient d'un fondateur chef et correspond à un grade connu ; sinon le grade réel.
+ * Ne change jamais l'autorisation d'accès (la garde l'a déjà vérifiée) — sert seulement à
+ * filtrer la visibilité des données comme le ferait ce grade.
+ */
+export function simViewerGrade(account: Account, req: Request): string {
+  try {
+    const sim = new URL(req.url).searchParams.get('sim');
+    if (sim && account.is_founder_chief && ALL_GRADES[sim]) return sim;
+  } catch {
+    /* URL invalide : grade réel */
+  }
+  return account.site_grade;
+}

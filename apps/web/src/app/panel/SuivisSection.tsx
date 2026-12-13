@@ -23,7 +23,7 @@ type Tab = 'playtime' | 'dmdfinish';
  *  - Temps de jeu (réutilise la vue existante)
  *  - Demandes finies : nombre de /dmdfinish par mois (table dmdfinish_log)
  */
-export default function SuivisSection() {
+export default function SuivisSection({ simGrade }: { simGrade: string | null }) {
   const [tab, setTab] = useState<Tab>('playtime');
 
   return (
@@ -42,7 +42,7 @@ export default function SuivisSection() {
         </TabButton>
       </div>
 
-      {tab === 'playtime' ? <PlaytimeSection /> : <DmdFinishSub />}
+      {tab === 'playtime' ? <PlaytimeSection simGrade={simGrade} /> : <DmdFinishSub simGrade={simGrade} />}
     </div>
   );
 }
@@ -109,7 +109,7 @@ function monthLabel(m: string): string {
   return d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
-function DmdFinishSub() {
+function DmdFinishSub({ simGrade }: { simGrade: string | null }) {
   const [month, setMonth] = useState(currentMonth());
   const [data, setData] = useState<DmdData | null>(null);
   const [error, setError] = useState('');
@@ -118,12 +118,13 @@ function DmdFinishSub() {
   const load = useCallback((m: string) => {
     setLoading(true);
     setError('');
-    fetch(`/api/dmdfinish-stats?month=${m}`)
+    const sim = simGrade ? `&sim=${encodeURIComponent(simGrade)}` : '';
+    fetch(`/api/dmdfinish-stats?month=${m}${sim}`)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('Accès refusé ou erreur.'))))
       .then((d: DmdData) => setData(d))
       .catch((e) => setError(e.message || 'Erreur de chargement.'))
       .finally(() => setLoading(false));
-  }, []);
+  }, [simGrade]);
 
   useEffect(() => {
     load(month);

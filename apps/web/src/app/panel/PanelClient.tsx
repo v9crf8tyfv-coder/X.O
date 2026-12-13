@@ -311,7 +311,7 @@ export default function PanelClient({ account }: Props) {
         ) : current.id === 'cmdblocks' ? (
           <CmdBlocksSection />
         ) : current.id === 'suivis' ? (
-          <SuivisSection />
+          <SuivisSection simGrade={simulating ? simGrade : null} />
         ) : current.id === 'sanctions' ? (
           <SanctionsSection />
         ) : current.id === 'affiches' ? (

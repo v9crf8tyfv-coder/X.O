@@ -45,7 +45,7 @@ function shiftWeek(monday: string, deltaWeeks: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export default function PlaytimeSection() {
+export default function PlaytimeSection({ simGrade }: { simGrade: string | null }) {
   const [week, setWeek] = useState<string | null>(null);
   const [data, setData] = useState<Data | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -54,14 +54,17 @@ export default function PlaytimeSection() {
   const load = useCallback(async () => {
     setError('');
     try {
-      const q = week ? `?week=${week}` : '';
-      const r = await fetch(`/api/playtime${q}`);
+      const params = new URLSearchParams();
+      if (week) params.set('week', week);
+      if (simGrade) params.set('sim', simGrade); // simulation (fondateur chef)
+      const qs = params.toString();
+      const r = await fetch(`/api/playtime${qs ? `?${qs}` : ''}`);
       if (r.ok) setData(await r.json());
       else setError('Accès refusé ou erreur.');
     } catch {
       setError('Impossible de contacter le serveur.');
     }
-  }, [week]);
+  }, [week, simGrade]);
   useEffect(() => {
     load();
   }, [load]);

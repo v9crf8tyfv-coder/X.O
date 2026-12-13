@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@xo/db';
 import { getGrade, isFounderTier, GRADES } from '@xo/shared';
-import { requireLevel, ADMIN_LEVEL } from '@/lib/guard';
+import { requireLevel, ADMIN_LEVEL, simViewerGrade } from '@/lib/guard';
 
 export const runtime = 'nodejs';
 
@@ -56,7 +56,9 @@ export async function GET(req: Request) {
     { id: string; pseudo: string; discord_id: string | null; grades: string[] }[]
   >`select id, pseudo, discord_id, grades from staff where active = true`;
 
-  const visible = staff.filter((s) => canSee(g.account.site_grade, s.grades));
+  // Grade « vu » : réel, ou simulé si un fondateur chef prévisualise (?sim=<grade>).
+  const viewer = simViewerGrade(g.account, req);
+  const visible = staff.filter((s) => canSee(viewer, s.grades));
   const ids = visible.map((s) => s.discord_id).filter((d): d is string => !!d);
 
   // Compte du mois : borne [1er du mois, 1er du mois suivant[.

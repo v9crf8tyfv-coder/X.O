@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db } from '@xo/db';
 import { getGrade, isFounderTier, GRADES } from '@xo/shared';
-import { requireLevel, ADMIN_LEVEL } from '@/lib/guard';
+import { requireLevel, ADMIN_LEVEL, simViewerGrade } from '@/lib/guard';
 
 export const runtime = 'nodejs';
 
@@ -65,8 +65,10 @@ export async function GET(req: Request) {
       grades: [f.grade],
     }));
 
+  // Grade « vu » : réel, ou simulé si un fondateur chef prévisualise (?sim=<grade>).
+  const viewer = simViewerGrade(g.account, req);
   const visible = [...staff, ...foundersAsStaff].filter((s) =>
-    canSee(g.account.site_grade, s.grades),
+    canSee(viewer, s.grades),
   );
   const pseudos = visible.map((s) => s.pseudo);
 
