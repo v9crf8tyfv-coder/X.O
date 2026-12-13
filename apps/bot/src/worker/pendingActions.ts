@@ -228,6 +228,12 @@ async function reconcileExternalGuilds(client: Client, a: PendingAction): Promis
         await member.roles.remove(roleId, `MAJ staff ${side} (site)`).catch(() => {});
       }
     }
+
+    // Renommage Com/RP : "OP│pseudo" pour les OP (SM/Admin), sinon le pseudo nu (blaze de base).
+    // On ne touche pas aux fondateurs (comme sur la communauté).
+    if (!grades.some(isFounderTier)) {
+      await setNick(member, isOp ? `OP│${a.minecraft_pseudo}` : a.minecraft_pseudo);
+    }
   }
 }
 
