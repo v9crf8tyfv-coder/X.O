@@ -46,7 +46,7 @@ import CommandsSection from './CommandsSection';
 import GestionBugSection from './GestionBugSection';
 import FormationSection from './FormationSection';
 import AccessSection from './AccessSection';
-import { PANEL_SECTIONS } from '@/lib/panelSections';
+import { PANEL_SECTIONS, ACCESS_GRADES } from '@/lib/panelSections';
 import { GradeBadge } from './GradeBadge';
 
 /** Logo du grade (bouclier). Se cache si l'image n'existe pas encore. */
@@ -84,11 +84,20 @@ interface Section {
 }
 
 export default function PanelClient({ account }: Props) {
-  const grade = getGrade(account.site_grade);
-  const founder = isFounderTier(account.site_grade);
+  // ----- Mode simulation (fondateurs chefs uniquement : Xtazzking + Orionyx84) -----
+  // Permet de prévisualiser la sidebar/les accès du panel « comme » un grade donné, sans
+  // créer de compte de test. N'affecte QUE l'affichage (filtrage des sections) ; les données
+  // dans les sections restent celles du compte réel.
+  const [simGrade, setSimGrade] = useState<string | null>(null);
+  const simulating = simGrade !== null && account.is_founder_chief;
+  const effGradeKey = simulating ? simGrade! : account.site_grade;
+  const effGrades = simulating ? [simGrade!] : (account.site_grades || []);
+
+  const grade = getGrade(effGradeKey);
+  const founder = isFounderTier(effGradeKey);
   // Accès panel : le Super-Modo a les mêmes accès qu'un Admin (panelLevel). Les cartes staff
   // (section founderOnly) restent exclues. La surveillance/IG garde le level réel ailleurs.
-  const level = panelLevel(account.site_grade);
+  const level = panelLevel(effGradeKey);
 
   // Config d'accès par catégorie (définie par les Fondateurs dans la section « Accès »).
   const [access, setAccess] = useState<Record<string, string[]>>({});
@@ -102,8 +111,8 @@ export default function PanelClient({ account }: Props) {
   // Sections visibles = registre filtré par la config d'accès.
   // Si des grades précis sont cochés pour une section : seuls ces grades y accèdent.
   // Sinon : accès par défaut (niveau du grade). Les fondateurs voient tout.
-  const mine = [account.site_grade, ...(account.site_grades || [])];
-  const isSupermodo = account.site_grade === 'supermodo';
+  const mine = [effGradeKey, ...effGrades];
+  const isSupermodo = effGradeKey === 'supermodo';
   const sections: Section[] = PANEL_SECTIONS.filter((s) => {
     if (s.founderOnly) return founder; // ex : la config d'accès elle-même
     // Super-Modo = Admin sur le panel : pour la config d'accès, il compte comme un admin
@@ -112,12 +121,12 @@ export default function PanelClient({ account }: Props) {
     const allowed = access[s.id];
     if (Array.isArray(allowed) && allowed.length > 0) {
       if (founder || mineEff.some((g) => allowed.includes(g))) return true;
-      return Boolean(s.extraGrade && account.site_grades.includes(s.extraGrade));
+      return Boolean(s.extraGrade && effGrades.includes(s.extraGrade));
     }
     // Cartes staff / bug report (strictLevel) : niveau RÉEL, le Super-Modo n'est pas remonté à Admin ici.
     const effLevel = s.strictLevel ? grade.level : level;
     if (effLevel >= s.defaultLevel) return true;
-    return Boolean(s.extraGrade && account.site_grades.includes(s.extraGrade));
+    return Boolean(s.extraGrade && effGrades.includes(s.extraGrade));
   }).map((s) => ({ id: s.id, label: s.label, icon: s.icon, soon: s.soon, group: s.group }));
 
   const [active, setActive] = useState('profil');
@@ -153,8 +162,29 @@ export default function PanelClient({ account }: Props) {
 
   return (
     <div className="panel">
-      {/* Boutons fixes en haut à droite : Rafraîchir (tous) + Site (sauf joueur) */}
+      {/* Boutons fixes en haut à droite : Simulation (fonda chefs) + Rafraîchir (tous) + Site (sauf joueur) */}
       <div className="top-actions" style={{ position: 'fixed', top: 14, right: 16, zIndex: 60, display: 'flex', gap: 8 }}>
+        {account.is_founder_chief && (
+          <select
+            value={simGrade ?? ''}
+            onChange={(e) => setSimGrade(e.target.value || null)}
+            title="Mode simulation : afficher le panel comme le ferait le grade choisi (aperçu des accès ; les données restent les tiennes)."
+            aria-label="Mode simulation du grade"
+            style={{
+              padding: '9px 12px', borderRadius: 10, cursor: 'pointer', fontSize: 14, fontWeight: 700,
+              maxWidth: 230,
+              border: simulating ? '1px solid #f0a81f' : '1px solid rgba(255,255,255,.16)',
+              background: simulating ? 'rgba(240,168,31,.18)' : 'rgba(255,255,255,.08)',
+              color: simulating ? '#f2b84d' : 'var(--txt, #e7e7ea)',
+              backdropFilter: 'blur(6px)',
+            }}
+          >
+            <option value="">Simulation : mon grade</option>
+            {ACCESS_GRADES.map((g) => (
+              <option key={g.key} value={g.key}>Voir comme : {g.label}</option>
+            ))}
+          </select>
+        )}
         <button
           type="button"
           onClick={() => window.location.reload()}
