@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getGrade } from '@xo/shared';
+import { getGrade, panelLevel } from '@xo/shared';
 import { db, hasDatabase } from '@xo/db';
 import { getCurrentAccount } from '@/lib/auth';
 import { ensureFormationTables, getFormationTemplate } from '@/lib/formations';
@@ -8,7 +8,7 @@ export const runtime = 'nodejs';
 
 /** Accès : Admins et + OU Modérateur X (formateurs). */
 function canView(grades: string[], grade: string): boolean {
-  return getGrade(grade).level >= getGrade('admin').level || grades.includes('modo_x');
+  return panelLevel(grade) >= getGrade('admin').level || grades.includes('modo_x');
 }
 function canEditTemplate(grade: string): boolean {
   return getGrade(grade).level >= getGrade('responsable').level;

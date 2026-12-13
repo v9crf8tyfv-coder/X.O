@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getGrade } from '@xo/shared';
-import { requireLevel, ADMIN_LEVEL, RESP_LEVEL, canAssignGrade } from '@/lib/guard';
+import { requireLevel, requireRealLevel, ADMIN_LEVEL, RESP_LEVEL, canAssignGrade } from '@/lib/guard';
 import {
   listStaff,
   createStaff,
@@ -17,7 +17,7 @@ export const runtime = 'nodejs';
 
 /** Liste des staffs — accessible admin+ (lecture + ajout de warns/blames) */
 export async function GET() {
-  const g = await requireLevel(ADMIN_LEVEL);
+  const g = await requireRealLevel(ADMIN_LEVEL);
   if (g instanceof NextResponse) return g;
   return NextResponse.json(await listStaff());
 }

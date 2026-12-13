@@ -8,6 +8,11 @@ export interface PanelSectionDef {
   soon?: boolean;
   /** Réservé aux fondateurs, non configurable (ex : la config d'accès elle-même). */
   founderOnly?: boolean;
+  /**
+   * Utilise le niveau RÉEL du grade (ignore le bump panel du Super-Modo). Pour les "cartes
+   * staff" (Gestion Staff) : le Super-Modo a les accès d'un Admin partout SAUF ici.
+   */
+  strictLevel?: boolean;
   /** Grade qui a accès EN PLUS du niveau (ex : modo_x pour la formation). */
   extraGrade?: string;
   /** Numéro de groupe : un séparateur s'affiche quand il change (organisation visuelle). */
@@ -22,7 +27,7 @@ export const PANEL_SECTIONS: PanelSectionDef[] = [
   { id: 'profil', label: 'Profil', icon: '👤', defaultLevel: 0, group: 1 },
   { id: 'liens', label: 'Liens utiles', icon: '🔗', defaultLevel: 50, group: 1 },
   // — Groupe 2 : staff —
-  { id: 'staff', label: 'Gestion Staff', icon: '🧑‍💼', defaultLevel: 50, soon: true, group: 2 },
+  { id: 'staff', label: 'Gestion Staff', icon: '🧑‍💼', defaultLevel: 50, soon: true, strictLevel: true, group: 2 },
   { id: 'rp', label: 'Gestion RP', icon: '🎭', defaultLevel: 70, extraGrade: 'opresp_rp', group: 2 },
   { id: 'suivis', label: 'Suivis Staff', icon: '📋', defaultLevel: 50, group: 2 },
   // — Groupe 3 : gestion —

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireLevel, ADMIN_LEVEL } from '@/lib/guard';
+import { requireRealLevel, ADMIN_LEVEL } from '@/lib/guard';
 import { addRecord } from '@/lib/staff';
 import { igSurveil } from '@/lib/igSurveil';
 
@@ -7,7 +7,7 @@ export const runtime = 'nodejs';
 
 /** Ajouter un warn / blame / note à un staff — admin+ (pas besoin d'être resp) */
 export async function POST(req: Request, { params }: { params: { id: string } }) {
-  const g = await requireLevel(ADMIN_LEVEL);
+  const g = await requireRealLevel(ADMIN_LEVEL);
   if (g instanceof NextResponse) return g;
 
   const { type, reason } = await req.json().catch(() => ({}));

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { db, hasDatabase } from '@xo/db';
 import { getCurrentAccount } from '@/lib/auth';
-import { getGrade, DISPATCH } from '@xo/shared';
+import { panelLevel, DISPATCH } from '@xo/shared';
 import { ADMIN_LEVEL } from '@/lib/guard';
 import { igSurveil } from '@/lib/igSurveil';
 
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   const on = !!body.on;
   if (!side || !tag) return NextResponse.json({ error: 'Pseudo Discord et côté (com/rp) requis.' }, { status: 400 });
 
-  const level = getGrade(account.site_grade).level;
+  const level = panelLevel(account.site_grade); // Super-Modo = Admin sur le panel
   const grades = account.site_grades ?? [];
   const conf = DISPATCH[side];
   const allowed = level >= ADMIN_LEVEL || grades.includes(conf.managerGrade);

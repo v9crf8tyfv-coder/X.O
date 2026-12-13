@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState, useEffect } from 'react';
-import { getGrade, isFounderTier, gradeLogoKey } from '@xo/shared';
+import { getGrade, isFounderTier, gradeLogoKey, panelLevel } from '@xo/shared';
 
 /** Charge une image, la recadre en carré `size`px, renvoie un data URL JPEG */
 async function resizeImage(file: File, size: number): Promise<string> {
@@ -86,7 +86,9 @@ interface Section {
 export default function PanelClient({ account }: Props) {
   const grade = getGrade(account.site_grade);
   const founder = isFounderTier(account.site_grade);
-  const level = grade.level;
+  // Accès panel : le Super-Modo a les mêmes accès qu'un Admin (panelLevel). Les cartes staff
+  // (section founderOnly) restent exclues. La surveillance/IG garde le level réel ailleurs.
+  const level = panelLevel(account.site_grade);
 
   // Config d'accès par catégorie (définie par les Fondateurs dans la section « Accès »).
   const [access, setAccess] = useState<Record<string, string[]>>({});
@@ -108,7 +110,9 @@ export default function PanelClient({ account }: Props) {
       if (founder || mine.some((g) => allowed.includes(g))) return true;
       return Boolean(s.extraGrade && account.site_grades.includes(s.extraGrade));
     }
-    if (level >= s.defaultLevel) return true;
+    // Cartes staff (strictLevel) : niveau RÉEL, le Super-Modo n'est pas remonté à Admin ici.
+    const effLevel = s.strictLevel ? grade.level : level;
+    if (effLevel >= s.defaultLevel) return true;
     return Boolean(s.extraGrade && account.site_grades.includes(s.extraGrade));
   }).map((s) => ({ id: s.id, label: s.label, icon: s.icon, soon: s.soon, group: s.group }));
 
@@ -267,7 +271,7 @@ export default function PanelClient({ account }: Props) {
         ) : current.id === 'rp' ? (
           <RpSection />
         ) : current.id === 'dispatch' ? (
-          <DispatchSection myGrades={account.site_grades ?? []} isAdmin={grade.level >= getGrade('admin').level} />
+          <DispatchSection myGrades={account.site_grades ?? []} isAdmin={level >= getGrade('admin').level} />
         ) : current.id === 'serveurs' ? (
           <ServeursSection />
         ) : current.id === 'cmdblocks' ? (

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getGrade } from '@xo/shared';
-import { requireLevel, RESP_LEVEL, ADMIN_LEVEL, canAssignGrade } from '@/lib/guard';
+import { requireLevel, requireRealLevel, RESP_LEVEL, ADMIN_LEVEL, canAssignGrade } from '@/lib/guard';
 import { setStaffGrades, getStaff, removeStaff, syncSiteAccess, queueAction, updateStaffInfo } from '@/lib/staff';
 import { ensureFormationFor } from '@/lib/formations';
 import { igSurveil } from '@/lib/igSurveil';
@@ -10,8 +10,9 @@ export const runtime = 'nodejs';
 /** Changer les grades d'un staff (rank/derank) — responsable+ */
 export async function POST(req: Request, { params }: { params: { id: string } }) {
   // Admin et + : un admin ne peut toucher QUE les grades internes (vérifié plus bas),
-  // un responsable+ peut tout modifier.
-  const g = await requireLevel(ADMIN_LEVEL);
+  // un responsable+ peut tout modifier. Niveau RÉEL : le Super-Modo n'accède pas aux
+  // cartes staff (il n'est donc pas remonté à Admin ici).
+  const g = await requireRealLevel(ADMIN_LEVEL);
   if (g instanceof NextResponse) return g;
 
   const { grades } = await req.json().catch(() => ({}));

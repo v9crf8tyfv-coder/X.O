@@ -262,6 +262,18 @@ export function isFounderTier(key: string | null | undefined): boolean {
 }
 
 /**
+ * Niveau d'accès au PANEL X.O. Le Super-Modérateur a les MÊMES accès qu'un Admin sur le
+ * panel : il est donc remonté au niveau Admin ici. Les "cartes staff" (section `acces`)
+ * restent réservées aux fondateurs (founderOnly, gérée à part) — ce bump ne les débloque pas.
+ * N'affecte QUE le panel (guard API + sidebar) : la surveillance/IG garde le level RÉEL via
+ * getGrade().level. Tout autre grade = son niveau normal.
+ */
+export function panelLevel(gradeKey: string | null | undefined): number {
+  const g = getGrade(gradeKey);
+  return g.key === 'supermodo' ? Math.max(g.level, GRADES.admin.level) : g.level;
+}
+
+/**
  * HIÉRARCHIE D'AFFICHAGE officielle, du plus BAS au plus HAUT.
  * Sert PARTOUT où il faut choisir "le plus haut grade" pour l'AFFICHAGE
  * (pseudo Discord, logos…). ⚠️ DIFFÉRENT de `level` qui sert aux PERMISSIONS :

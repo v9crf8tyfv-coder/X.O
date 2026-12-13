@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@xo/db';
-import { getGrade } from '@xo/shared';
+import { panelLevel } from '@xo/shared';
 import { requireLevel, FOUNDER_LEVEL, ADMIN_LEVEL, SUPERMODO_LEVEL } from '@/lib/guard';
 import { igSurveil } from '@/lib/igSurveil';
 
@@ -106,7 +106,7 @@ export async function PUT(req: Request) {
 export async function POST(req: Request) {
   const g = await requireLevel(SUPERMODO_LEVEL);
   if (g instanceof NextResponse) return g;
-  const level = getGrade(g.account.site_grade).level;
+  const level = panelLevel(g.account.site_grade); // Super-Modo = Admin sur le panel
 
   const b = await req.json().catch(() => ({}));
   const target = b.target === 'discord' ? 'discord' : 'game'; // défaut : en jeu

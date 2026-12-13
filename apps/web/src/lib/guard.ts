@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getGrade, GRADES, ALL_GRADES, OPRESP_RP_KEY } from '@xo/shared';
+import { getGrade, GRADES, ALL_GRADES, OPRESP_RP_KEY, panelLevel } from '@xo/shared';
 import { getCurrentAccount } from './auth';
 import { isSiteBlocked } from './siteLock';
 import type { Account } from './accounts';
@@ -49,8 +49,30 @@ export async function requireLevel(
   if (!account) {
     return NextResponse.json({ error: 'Non connecté.' }, { status: 401 });
   }
-  const level = getGrade(account.site_grade).level;
+  // Accès panel : le Super-Modo compte comme Admin (panelLevel).
+  const level = panelLevel(account.site_grade);
   if (level < minLevel) {
+    return NextResponse.json({ error: 'Accès refusé.' }, { status: 403 });
+  }
+  return { account };
+}
+
+/**
+ * Comme requireLevel mais avec le niveau RÉEL du grade (le Super-Modo n'est PAS remonté à
+ * Admin). À utiliser pour les "cartes staff" (Gestion Staff / dossiers), seul endroit où le
+ * Super-Modo ne doit PAS avoir les accès d'un Admin.
+ */
+export async function requireRealLevel(
+  minLevel: number,
+): Promise<{ account: Account } | NextResponse> {
+  if (await isSiteBlocked()) {
+    return NextResponse.json({ error: 'Site verrouillé.' }, { status: 503 });
+  }
+  const account = await getCurrentAccount();
+  if (!account) {
+    return NextResponse.json({ error: 'Non connecté.' }, { status: 401 });
+  }
+  if (getGrade(account.site_grade).level < minLevel) {
     return NextResponse.json({ error: 'Accès refusé.' }, { status: 403 });
   }
   return { account };

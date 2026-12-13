@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { getGrade, isFounderTier, GRADES } from '@xo/shared';
+import { getGrade, isFounderTier, GRADES, panelLevel } from '@xo/shared';
 import { GradeBadge } from './GradeBadge';
 
 interface Link {
@@ -22,13 +22,15 @@ const GRADE_CHOICES = [
   'com',
   'supermodo',
   'modo',
+  'modo_x',
+  'modo_test',
   'betatesteur',
   'joueur',
 ];
 
 export default function LiensSection({ myGrade }: { myGrade: string }) {
   const founder = isFounderTier(myGrade); // suppression réservée aux fondateurs
-  const myLevel = getGrade(myGrade).level;
+  const myLevel = panelLevel(myGrade); // Super-Modo = Admin sur le panel
   const canAdd = myLevel >= GRADES.admin.level; // ajout : admin et au-dessus
   // Un admin ne propose que des grades cibles <= le sien (cohérent avec l'API).
   const gradeChoices = GRADE_CHOICES.filter(
