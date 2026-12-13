@@ -34,6 +34,7 @@ export const COMMAND_CATEGORIES: CommandCategory[] = [
       { cmd: 'OPservbkgv', op: true, old: 'servbkgv', desc: 'Ajoute à la banque serveur : /OPservbkgv <montant>.' },
       { cmd: 'OPservbkrm', op: true, old: 'servbkrm', desc: 'Retire de la banque serveur : /OPservbkrm <montant>.' },
       { cmd: 'OPpaybk', op: true, old: 'paybk', desc: 'Paie un joueur depuis la banque serveur : /OPpaybk <pseudo> <montant>.' },
+      { cmd: 'OPpaybkbug', op: true, desc: 'Récompense de bug report, payée depuis la banque serveur (rien versé si la banque est insuffisante). Automatique : déclenchée quand un dev applique un bug en jeu depuis Gestion Bug Report.' },
     ],
   },
   {

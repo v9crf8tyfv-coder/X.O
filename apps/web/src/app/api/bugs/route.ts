@@ -123,13 +123,15 @@ export async function POST(req: Request) {
     // Notifie le joueur (cloche du site).
     if (author) await db()`insert into bug_notifs (pseudo, bug_id, kind) values (${author}, ${id}, 'applied')`;
     // Verse la somme prédéfinie (selon l'importance) au joueur IN-GAME, via le pont console
-    // (table ig_console exécutée par EmeriaCore : /OPgivemoney <pseudo> <montant>). Une seule fois.
+    // (table ig_console exécutée par EmeriaCore : /OPpaybkbug <pseudo> <montant>). Une seule fois.
+    // IMPORTANT : la récompense est prise sur la BANQUE SERVEUR (pas de création d'argent). Si la
+    // banque n'a pas assez, EmeriaCore ne verse RIEN (le joueur ne reçoit alors ni argent ni message).
     const amount = AMOUNTS[importance] || 0;
     if (author && amount > 0) {
       // Loggé dans EmeriaLogs : l'acteur porte le dev + l'importance + le montant (do_log=true).
       const actor = dev + ' [Bug Report #' + id + ' · ' + (IMP_LABELS[importance] || importance) + ' · ' + amount + '$ -> ' + author + ']';
       await db()`create table if not exists ig_console (id bigserial primary key, cmd text not null, actor text, do_log boolean not null default false, processed boolean not null default false, created_at timestamptz not null default now())`;
-      await db()`insert into ig_console (cmd, actor, do_log) values (${'OPgivemoney ' + author + ' ' + amount}, ${actor}, true)`;
+      await db()`insert into ig_console (cmd, actor, do_log) values (${'OPpaybkbug ' + author + ' ' + amount}, ${actor}, true)`;
     }
     return NextResponse.json({ ok: true });
   }
