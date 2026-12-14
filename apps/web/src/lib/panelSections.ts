@@ -56,6 +56,7 @@ export const PANEL_SECTIONS: PanelSectionDef[] = [
   // — Groupe 6 : stats —
   { id: 'trafic', label: 'Trafic du site', icon: '📈', defaultLevel: 90, group: 6 },
   { id: 'entree', label: "Statistiques d'entrée", icon: '📊', defaultLevel: 70, group: 6 },
+  { id: 'economie', label: 'Économie', icon: '€', defaultLevel: 50, group: 6 },
   // — Groupe 7 : Fonda (toujours en bas) —
   { id: 'acces', label: 'Accès (Fonda)', icon: '🔑', defaultLevel: 100, founderOnly: true, group: 7 },
 ];

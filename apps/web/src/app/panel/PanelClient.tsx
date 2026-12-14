@@ -35,6 +35,7 @@ import SuivisSection from './SuivisSection';
 import SanctionsSection from './SanctionsSection';
 import BackgroundSection from './BackgroundSection';
 import EntryStatsSection from './EntryStatsSection';
+import EconomieSection from './EconomieSection';
 import Skins3DSection from './Skins3DSection';
 import DaSection from './DaSection';
 import RecapParlementSection from './RecapParlementSection';
@@ -280,6 +281,8 @@ export default function PanelClient({ account }: Props) {
           <BackgroundSection />
         ) : current.id === 'entree' ? (
           <EntryStatsSection />
+        ) : current.id === 'economie' ? (
+          <EconomieSection />
         ) : current.id === 'skins3d' ? (
           <Skins3DSection />
         ) : current.id === 'da' ? (
