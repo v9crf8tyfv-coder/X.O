@@ -163,12 +163,12 @@ export function renderPollEmbed(poll: PollRow, counts: number[]): EmbedBuilder {
     const n = counts[i] ?? 0;
     const votes = `${n} vote${n > 1 ? 's' : ''}`;
     const pct = total > 0 ? ` — ${Math.round((n / total) * 100)}%` : '';
-    return `**${i + 1}. ${opt}**\n${votes}${pct}`;
+    return `**${i + 1}. ${opt}** — ${votes}${pct}`;
   });
 
   const embed = baseEmbed()
     .setTitle((poll.closed ? '[Terminé] ' : '') + poll.question)
-    .setDescription(lines.join('\n\n'));
+    .setDescription(lines.join('\n'));
 
   const closeUnix = Math.floor(new Date(poll.close_at).getTime() / 1000);
   const mode = poll.multiple ? 'Choix multiple' : 'Choix unique';
@@ -183,7 +183,7 @@ export function renderPollEmbed(poll: PollRow, counts: number[]): EmbedBuilder {
           ? `Réponse gagnante : **${winners[0]}** (${max} vote${max > 1 ? 's' : ''}).`
           : `Égalité : **${winners.join('**, **')}**.`;
     embed.setColor(0x888888).setFooter({ text: `${mode} · ${vis} · ${total} vote(s)` });
-    embed.setDescription(`${lines.join('\n\n')}\n\n${verdict}`);
+    embed.setDescription(`${lines.join('\n')}\n\n${verdict}`);
   } else {
     embed.setFooter({ text: `${mode} · ${vis} · ${total} vote(s)` });
     embed.addFields({ name: '​', value: `Se termine <t:${closeUnix}:R>` });
