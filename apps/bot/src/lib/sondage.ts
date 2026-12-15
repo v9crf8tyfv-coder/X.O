@@ -156,19 +156,14 @@ export async function getVoters(pollId: string): Promise<Map<number, string[]>> 
   return map;
 }
 
-const BAR_LEN = 10;
-function bar(pct: number): string {
-  const filled = Math.round((pct / 100) * BAR_LEN);
-  return '█'.repeat(filled) + '░'.repeat(BAR_LEN - filled);
-}
-
-/** Construit l'embed du sondage (sans emoji). */
+/** Construit l'embed du sondage (sans emoji, sans barre). */
 export function renderPollEmbed(poll: PollRow, counts: number[]): EmbedBuilder {
   const total = counts.reduce((a, b) => a + b, 0);
   const lines = poll.options.map((opt, i) => {
     const n = counts[i] ?? 0;
-    const pct = total > 0 ? Math.round((n / total) * 100) : 0;
-    return `**${i + 1}. ${opt}**\n${bar(pct)}  ${pct}% — ${n} vote${n > 1 ? 's' : ''}`;
+    const votes = `${n} vote${n > 1 ? 's' : ''}`;
+    const pct = total > 0 ? ` — ${Math.round((n / total) * 100)} %` : '';
+    return `**${i + 1}. ${opt}**\n${votes}${pct}`;
   });
 
   const embed = baseEmbed()
