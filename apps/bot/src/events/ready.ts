@@ -3,6 +3,8 @@ import { ENV } from '../env.js';
 import { commands } from '../commands/index.js';
 import { STAFF_GUILD_ID } from '@xo/shared';
 import { refreshVoteChannel, catchUpMissedVotes } from '../lib/voteLog.js';
+import { hasDatabase } from '@xo/db';
+import { ensureSondageTables, sweepDuePolls } from '../lib/sondage.js';
 
 /**
  * Enregistre les slash commands (instantané) sur CHAQUE serveur où le bot doit
@@ -61,4 +63,13 @@ export function onReady(client: Client): void {
   setInterval(setStatus, 60_000);
 
   void registerCommands();
+
+  // Sondages (/sondage) : prépare les tables puis clôture les sondages arrivés à
+  // échéance (au démarrage pour rattraper une coupure, puis toutes les 30 s).
+  // Charge négligeable (DB déjà sollicitée en continu par le reste du bot).
+  if (hasDatabase()) {
+    void ensureSondageTables();
+    void sweepDuePolls(client);
+    setInterval(() => void sweepDuePolls(client), 30_000);
+  }
 }

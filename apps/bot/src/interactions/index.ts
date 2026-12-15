@@ -24,6 +24,7 @@ import { candidatureDone } from './candidature.js';
 import { spoilerView, spoilerInvites } from './spoilers.js';
 import { trainMark } from './trainMark.js';
 import { entreeSelect } from './entree.js';
+import { sondageCreate, sondageVote, sondageClose, sondageVoters } from './sondage.js';
 
 export const buttons: ComponentHandler<ButtonInteraction>[] = [
   absenceNew,
@@ -43,6 +44,9 @@ export const buttons: ComponentHandler<ButtonInteraction>[] = [
   spoilerView,
   spoilerInvites,
   trainMark,
+  sondageVote,
+  sondageClose,
+  sondageVoters,
 ];
 
 export const selectMenus: ComponentHandler<StringSelectMenuInteraction>[] = [ticketOpen, entreeSelect];
@@ -53,4 +57,5 @@ export const modals: ComponentHandler<ModalSubmitInteraction>[] = [
   absenceCreate,
   absenceEditSubmit,
   shopCodeModal,
+  sondageCreate,
 ];
