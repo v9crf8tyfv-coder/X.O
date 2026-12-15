@@ -162,7 +162,7 @@ export function renderPollEmbed(poll: PollRow, counts: number[]): EmbedBuilder {
   const lines = poll.options.map((opt, i) => {
     const n = counts[i] ?? 0;
     const votes = `${n} vote${n > 1 ? 's' : ''}`;
-    const pct = total > 0 ? ` — ${Math.round((n / total) * 100)} %` : '';
+    const pct = total > 0 ? ` — ${Math.round((n / total) * 100)}%` : '';
     return `**${i + 1}. ${opt}**\n${votes}${pct}`;
   });
 
