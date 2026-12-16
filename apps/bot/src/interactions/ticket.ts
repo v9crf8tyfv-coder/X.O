@@ -97,7 +97,7 @@ export const ticketOpen: ComponentHandler<StringSelectMenuInteraction> = {
       const isRecruit = category.id.startsWith('recrutement');
       const header = await ticketChannel.send({
         content: `<@${interaction.user.id}>`,
-        embeds: [buildTicketHeaderEmbed(interaction.user.tag, category)],
+        embeds: [buildTicketHeaderEmbed(interaction.user.tag, category, space)],
         components: isRecruit ? [buildRecruitButtons(), buildCloseButton()] : [buildCloseButton()],
       });
       await header.pin().catch(() => {});

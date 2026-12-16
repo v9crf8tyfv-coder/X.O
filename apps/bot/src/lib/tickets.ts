@@ -27,6 +27,9 @@ function roleIdsFor(guild: Guild, key: string): string[] {
   return ids.filter((id) => guild.roles.cache.has(id));
 }
 
+/** Gris Discord des tickets NORMAUX (même teinte que les embeds Launcher / lancer-jeu / bienvenue). */
+const TICKET_NORMAL_COLOR = 0x2b2d31;
+
 export type TicketSpace = 'staff' | 'normal';
 
 export function categoriesFor(space: TicketSpace): readonly TicketCategory[] {
@@ -56,7 +59,7 @@ export function buildCategorySelect(space: TicketSpace): ActionRowBuilder<String
 /** Embed du panneau de tickets (posté par /setup-ticket) */
 export function buildTicketPanelEmbed(space: TicketSpace): EmbedBuilder {
   const embed = new EmbedBuilder()
-    .setColor(BRAND_COLOR)
+    .setColor(space === 'staff' ? BRAND_COLOR : TICKET_NORMAL_COLOR)
     .setDescription(
       space === 'staff'
         ? 'Sélectionne une **catégorie** dans le menu ci-dessous pour ouvrir un ticket.\n' +
@@ -70,9 +73,13 @@ export function buildTicketPanelEmbed(space: TicketSpace): EmbedBuilder {
 }
 
 /** Embed persistant en haut du ticket (pseudo + type + bouton fermer) */
-export function buildTicketHeaderEmbed(openerTag: string, category: TicketCategory): EmbedBuilder {
+export function buildTicketHeaderEmbed(
+  openerTag: string,
+  category: TicketCategory,
+  space: TicketSpace,
+): EmbedBuilder {
   return new EmbedBuilder()
-    .setColor(BRAND_COLOR)
+    .setColor(space === 'staff' ? BRAND_COLOR : TICKET_NORMAL_COLOR)
     .setTitle(`🎫 Ticket - ${category.label}`)
     .setDescription(
       `👤 **Ouvert par :** ${openerTag}\n` +
