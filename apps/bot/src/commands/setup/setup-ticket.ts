@@ -2,6 +2,7 @@ import {
   SlashCommandBuilder,
   PermissionFlagsBits,
   MessageFlags,
+  ComponentType,
   type TextChannel,
 } from 'discord.js';
 import type { SlashCommand } from '../../types.js';
@@ -39,12 +40,44 @@ export const setupTicket: SlashCommand = {
       return;
     }
 
-    await (channel as TextChannel).send({
+    const textChannel = channel as TextChannel;
+    const payload = {
       embeds: [buildTicketPanelEmbed(space)],
       components: [buildCategorySelect(space)],
-    });
-    await interaction.editReply({
-      embeds: [successEmbed('Panneau posté', `Panneau tickets **${space}** affiché.`)],
-    });
+    };
+
+    // Remplace le panneau EXISTANT (même espace) au lieu d'en empiler un nouveau : on retrouve le
+    // dernier message du bot portant le menu `ticket:open:<space>` et on l'ÉDITE sur place -> le
+    // message garde son emplacement et ses réactions. Sinon (aucun panneau trouvé) on en poste un.
+    const selectId = `ticket:open:${space}`;
+    const recent = await textChannel.messages.fetch({ limit: 100 }).catch(() => null);
+    const existing = recent?.find(
+      (m) =>
+        m.author.id === interaction.client.user.id &&
+        m.components.some(
+          (row) =>
+            row.type === ComponentType.ActionRow &&
+            row.components.some(
+              (c) => c.type === ComponentType.StringSelect && c.customId === selectId,
+            ),
+        ),
+    );
+
+    if (existing) {
+      await existing.edit(payload);
+      await interaction.editReply({
+        embeds: [
+          successEmbed(
+            'Panneau mis à jour',
+            `Panneau tickets **${space}** mis à jour sur place (message et réactions conservés).`,
+          ),
+        ],
+      });
+    } else {
+      await textChannel.send(payload);
+      await interaction.editReply({
+        embeds: [successEmbed('Panneau posté', `Panneau tickets **${space}** affiché.`)],
+      });
+    }
   },
 };

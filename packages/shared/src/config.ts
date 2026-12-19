@@ -103,14 +103,6 @@ export const TICKET_CATEGORIES_NORMAL = [
     allowedGrades: ['modo_test', 'modo', 'modo_x', 'supermodo', 'admin'],
   },
   {
-    // Accès : SM, Admin, Dev (+ omniprésents : Resp, Co-fonda, Fonda)
-    id: 'bug_report_normal',
-    label: 'Bug Report',
-    description: 'Signaler un bug',
-    emoji: '🐛',
-    allowedGrades: ['supermodo', 'admin', 'dev'],
-  },
-  {
     // Accès : SM, Admin (+ omniprésents : Resp, Co-fonda, Fonda)
     id: 'question_sanction',
     label: 'Question Sanction',
