@@ -143,6 +143,18 @@ async function processAction(client: Client, guild: Guild, a: PendingAction): Pr
     return;
   }
 
+  // GRADE AFFILIÉ : pose/retire le rôle Discord affilié sur le serveur communauté.
+  // Le grade EN JEU (LuckPerms) est appliqué côté site ; ici on ne gère QUE le rôle Discord.
+  if (a.type.startsWith('affilie.')) {
+    const op = a.type.split('.')[1]; // add | remove
+    const ROLE_AFFILIE = '1579190304597348352';
+    const am = await findMember(guild, a.discord_tag);
+    if (!am) throw new Error(`Membre Discord introuvable (affilié): ${a.discord_tag}`);
+    if (op === 'add') await am.roles.add(ROLE_AFFILIE, 'Grade affilié (panel)');
+    else await am.roles.remove(ROLE_AFFILIE, 'Grade affilié (panel)');
+    return;
+  }
+
   const member = await findMember(guild, a.discord_tag);
   if (!member) throw new Error(`Membre Discord introuvable: ${a.discord_tag}`);
 

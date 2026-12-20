@@ -11,9 +11,38 @@ export default function DispatchSection({ myGrades, isAdmin }: { myGrades: strin
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
+  // Grade affilié (créateur restreint) — Admin+ uniquement.
+  const [afPseudo, setAfPseudo] = useState('');
+  const [afBusy, setAfBusy] = useState(false);
+  const [afMsg, setAfMsg] = useState('');
+  const [afErr, setAfErr] = useState('');
+
   const sides = (['com', 'rp'] as Side[]).filter(
     (s) => isAdmin || myGrades.includes(DISPATCH[s].managerGrade),
   );
+
+  async function actAffilie(on: boolean) {
+    if (!afPseudo.trim()) { setAfErr('Entre le pseudo Minecraft du joueur.'); setAfMsg(''); return; }
+    setAfBusy(true); setAfErr(''); setAfMsg('');
+    try {
+      const r = await fetch('/api/affilie', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pseudo: afPseudo.trim(), on }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) setAfErr(d.error ?? 'Erreur.');
+      else {
+        let m = `Grade affilié ${on ? 'posé' : 'retiré'} pour ${afPseudo.trim()} (en jeu : /afon et /afoff).`;
+        if (on && !d.discordQueued) m += ' Aucun compte Discord lié : rôle Discord non posé.';
+        if (d.igWarn) m += ` Attention synchro en jeu : ${d.igWarn}`;
+        setAfMsg(m);
+      }
+    } catch {
+      setAfErr('Erreur réseau.');
+    }
+    setAfBusy(false);
+  }
 
   async function act(side: Side, on: boolean) {
     if (!tag.trim()) { setErr('Entre le pseudo Discord du staff.'); setMsg(''); return; }
@@ -67,6 +96,32 @@ export default function DispatchSection({ myGrades, isAdmin }: { myGrades: strin
 
       {err && <p style={{ color: 'var(--danger, #e0413e)', fontSize: 13, marginTop: 12 }}>{err}</p>}
       {msg && <p style={{ color: 'var(--ok, #3ba55d)', fontSize: 13, marginTop: 12 }}>{msg}</p>}
+
+      {isAdmin && (
+        <div style={{ marginTop: 28, paddingTop: 20, borderTop: '1px solid var(--border, #2a2d33)' }}>
+          <h2 style={{ margin: '0 0 6px' }}>Grade affilié</h2>
+          <p style={{ color: 'var(--muted, #8a8f98)', fontSize: 14, margin: '0 0 16px' }}>
+            Donne ou retire le grade affilié (créateur de contenu restreint) à un joueur. En jeu, le
+            joueur bascule lui-même entre mode joueur et mode affilié avec /afon et /afoff.
+          </p>
+          <label style={{ fontSize: 13, fontWeight: 700 }}>Pseudo Minecraft du joueur</label>
+          <input
+            className="btn-sec"
+            value={afPseudo}
+            onChange={(e) => setAfPseudo(e.target.value)}
+            placeholder="ex : Pseudo123"
+            style={{ display: 'block', width: '100%', padding: '10px 12px', margin: '6px 0 16px' }}
+          />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button className="btn-sec" disabled={afBusy} onClick={() => actAffilie(true)}
+              style={{ padding: '8px 14px' }}>Donner l&apos;affilié</button>
+            <button className="btn-sec" disabled={afBusy} onClick={() => actAffilie(false)}
+              style={{ padding: '8px 14px' }}>Retirer</button>
+          </div>
+          {afErr && <p style={{ color: 'var(--danger, #e0413e)', fontSize: 13, marginTop: 12 }}>{afErr}</p>}
+          {afMsg && <p style={{ color: 'var(--ok, #3ba55d)', fontSize: 13, marginTop: 12 }}>{afMsg}</p>}
+        </div>
+      )}
     </div>
   );
 }

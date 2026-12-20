@@ -194,6 +194,65 @@ export async function resetGradeInGame(pseudo: string): Promise<void> {
   await setGroups(pseudo, ['default'], 'default');
 }
 
+/* ============================ GRADE AFFILIÉ ============================ */
+// Le grade affilié (créateur restreint) n'est PAS un grade staff : on ne passe donc pas par
+// setGroups (réservé aux groupes staff). On pose/retire DIRECTEMENT le groupe LuckPerms « affilié »
+// + le marqueur PERSISTANT `emeria.affilie.member` (= autorisé à /afon en jeu). Voir EmeriaCore Affilie.java.
+
+const AFFILIE_GROUP = 'affilié';
+const AFFILIE_MEMBER_PERM = 'emeria.affilie.member';
+
+/** Pose le grade affilié en jeu : groupe « affilié » + marqueur member (primary = affilié). */
+export async function setAffilieInGame(pseudo: string): Promise<void> {
+  const p = getPool();
+  if (!p) return;
+  const uuid = (await uuidFromDb(pseudo)) ?? (await fetchUuid(pseudo));
+  if (!uuid) throw new Error(`UUID introuvable pour "${pseudo}" (compte premium ?)`);
+  const players = `${PREFIX}players`;
+  const perms = `${PREFIX}user_permissions`;
+  const conn = await p.getConnection();
+  try {
+    await conn.query(
+      `INSERT INTO \`${players}\` (uuid, username, primary_group) VALUES (?, ?, ?)
+       ON DUPLICATE KEY UPDATE username=VALUES(username), primary_group=VALUES(primary_group)`,
+      [uuid, pseudo, AFFILIE_GROUP],
+    );
+    for (const perm of [`group.${AFFILIE_GROUP}`, AFFILIE_MEMBER_PERM]) {
+      await conn.query(
+        `INSERT INTO \`${perms}\` (uuid, permission, value, server, world, expiry, contexts)
+         SELECT ?, ?, 1, 'global', 'global', 0, '{}' FROM DUAL
+         WHERE NOT EXISTS (SELECT 1 FROM \`${perms}\` WHERE uuid=? AND permission=?)`,
+        [uuid, perm, uuid, perm],
+      );
+    }
+    console.log(`[IG sync] ${pseudo}: grade affilié POSÉ (groupe ${AFFILIE_GROUP} + ${AFFILIE_MEMBER_PERM})`);
+  } finally {
+    conn.release();
+  }
+  await luckpermsSyncNow();
+}
+
+/** Retire le grade affilié en jeu : groupe « affilié » + marqueur member, retour en default. */
+export async function removeAffilieInGame(pseudo: string): Promise<void> {
+  const p = getPool();
+  if (!p) return;
+  const uuid = (await uuidFromDb(pseudo)) ?? (await fetchUuid(pseudo));
+  if (!uuid) throw new Error(`UUID introuvable pour "${pseudo}" (compte premium ?)`);
+  const players = `${PREFIX}players`;
+  const perms = `${PREFIX}user_permissions`;
+  const conn = await p.getConnection();
+  try {
+    for (const perm of [`group.${AFFILIE_GROUP}`, AFFILIE_MEMBER_PERM]) {
+      await conn.query(`DELETE FROM \`${perms}\` WHERE uuid=? AND permission=?`, [uuid, perm]);
+    }
+    await conn.query(`UPDATE \`${players}\` SET primary_group='default' WHERE uuid=?`, [uuid]);
+    console.log(`[IG sync] ${pseudo}: grade affilié RETIRÉ -> default`);
+  } finally {
+    conn.release();
+  }
+  await luckpermsSyncNow();
+}
+
 /**
  * Grades RP en jeu : applique/retire UNIQUEMENT les groupes LuckPerms RP (necromancien, mage…)
  * sans toucher aux groupes staff du joueur. Les noms de groupes LP = les clés des grades RP.
