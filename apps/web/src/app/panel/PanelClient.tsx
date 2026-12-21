@@ -291,9 +291,9 @@ export default function PanelClient({ account }: Props) {
         {current.id === 'profil' ? (
           <ProfileCard account={account} />
         ) : current.id === 'liens' ? (
-          <LiensSection myGrade={account.site_grade} />
+          <LiensSection myGrade={effGradeKey} />
         ) : current.id === 'site' ? (
-          <SiteSection myGrade={account.site_grade} isChief={account.is_founder_chief} />
+          <SiteSection myGrade={effGradeKey} isChief={simulating ? false : account.is_founder_chief} />
         ) : current.id === 'fond' ? (
           <BackgroundSection />
         ) : current.id === 'entree' ? (
@@ -313,19 +313,19 @@ export default function PanelClient({ account }: Props) {
         ) : current.id === 'trafic' ? (
           <VisitsSection />
         ) : current.id === 'automsg' ? (
-          <AutoMessagesSection myGrade={account.site_grade} />
+          <AutoMessagesSection myGrade={effGradeKey} />
         ) : current.id === 'acces' ? (
           <AccessSection initial={access} />
         ) : current.id === 'staff' ? (
           <StaffSection
-            myGrade={account.site_grade}
+            myGrade={effGradeKey}
             mySiteUsername={account.username}
             myMcPseudo={account.minecraft_pseudo}
           />
         ) : current.id === 'rp' ? (
           <RpSection />
         ) : current.id === 'dispatch' ? (
-          <DispatchSection myGrades={account.site_grades ?? []} isAdmin={level >= getGrade('admin').level} />
+          <DispatchSection myGrades={effGrades} isAdmin={level >= getGrade('admin').level} />
         ) : current.id === 'serveurs' ? (
           <ServeursSection />
         ) : current.id === 'cmdblocks' ? (
