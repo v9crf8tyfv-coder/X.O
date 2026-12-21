@@ -10,14 +10,15 @@ function topLevel(grades: string[]): number {
   return Math.max(0, ...grades.map((g) => getGrade(g).level));
 }
 
-/** Un viewer (grade) peut-il voir ce staff ? (admin: < resp ; resp: < cofonda ; fonda: tout) */
+/** Un viewer (grade) peut-il voir ce staff ? (resp: < cofonda ; admin: < resp ; super-modo: < super-modo ; fonda: tout) */
 function canSee(viewerGrade: string, staffGrades: string[]): boolean {
   if (isFounderTier(viewerGrade)) return true;
   const vlvl = getGrade(viewerGrade).level;
   const slvl = topLevel(staffGrades);
   if (vlvl >= GRADES.responsable.level) return slvl < GRADES.cofondateur.level; // resp: pas fonda/cofonda
   if (vlvl >= GRADES.admin.level) return slvl < GRADES.responsable.level; // admin: pas resp+
-  // Super-Modo : ne voit QUE lui-même -> géré par identité dans le GET (pas par niveau ici).
+  // Super-Modo : voit les staffs strictement INFÉRIEURS à lui (son propre suivi est ajouté à part dans le GET).
+  if (vlvl >= GRADES.supermodo.level) return slvl < GRADES.supermodo.level;
   return false;
 }
 
@@ -67,12 +68,16 @@ export async function GET(req: Request) {
 
   // Grade « vu » : réel, ou simulé si un fondateur chef prévisualise (?sim=<grade>).
   const viewer = simViewerGrade(g.account, req);
-  // Un Super-Modo ne voit QUE son propre suivi (ni collègues SM, ni staff inférieurs).
-  const onlySelf = getGrade(viewer).key === 'supermodo';
+  const simulating = Boolean(url.searchParams.get('sim')) && g.account.is_founder_chief;
   const selfPseudo = (g.account.minecraft_pseudo ?? '').toLowerCase();
-  const visible = [...staff, ...foundersAsStaff].filter((s) =>
-    onlySelf ? selfPseudo !== '' && s.pseudo.toLowerCase() === selfPseudo : canSee(viewer, s.grades),
-  );
+  // On voit TOUJOURS son propre suivi — SAUF en simulation, où « soi » = le fonda (pas le grade
+  // prévisualisé) : on s'en tient alors à ce que le grade simulé verrait via canSee. Plus tous les
+  // staffs visibles selon le grade (Super-Modo = strictement inférieurs, Admin = sous Responsable…).
+  const visible = [...staff, ...foundersAsStaff].filter((s) => {
+    const isSelf = selfPseudo !== '' && s.pseudo.toLowerCase() === selfPseudo;
+    if (isSelf && !simulating) return true;
+    return canSee(viewer, s.grades);
+  });
   const pseudos = visible.map((s) => s.pseudo);
 
   // Minutes par (pseudo, jour)

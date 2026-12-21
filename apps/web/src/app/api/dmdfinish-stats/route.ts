@@ -17,7 +17,8 @@ function canSee(viewerGrade: string, staffGrades: string[]): boolean {
   const slvl = topLevel(staffGrades);
   if (vlvl >= GRADES.responsable.level) return slvl < GRADES.cofondateur.level;
   if (vlvl >= GRADES.admin.level) return slvl < GRADES.responsable.level;
-  // Super-Modo : ne voit QUE lui-même -> géré par identité dans le GET (pas par niveau ici).
+  // Super-Modo : voit les staffs strictement INFÉRIEURS à lui (son propre suivi est ajouté à part dans le GET).
+  if (vlvl >= GRADES.supermodo.level) return slvl < GRADES.supermodo.level;
   return false;
 }
 
@@ -58,12 +59,15 @@ export async function GET(req: Request) {
 
   // Grade « vu » : réel, ou simulé si un fondateur chef prévisualise (?sim=<grade>).
   const viewer = simViewerGrade(g.account, req);
-  // Un Super-Modo ne voit QUE son propre suivi (ni collègues SM, ni staff inférieurs).
-  const onlySelf = getGrade(viewer).key === 'supermodo';
+  const simulating = Boolean(url.searchParams.get('sim')) && g.account.is_founder_chief;
   const selfPseudo = (g.account.minecraft_pseudo ?? '').toLowerCase();
-  const visible = staff.filter((s) =>
-    onlySelf ? selfPseudo !== '' && s.pseudo.toLowerCase() === selfPseudo : canSee(viewer, s.grades),
-  );
+  // On voit TOUJOURS son propre suivi — sauf en simulation (« soi » = le fonda, pas le grade
+  // prévisualisé). Plus les staffs visibles selon le grade (Super-Modo = strictement inférieurs).
+  const visible = staff.filter((s) => {
+    const isSelf = selfPseudo !== '' && s.pseudo.toLowerCase() === selfPseudo;
+    if (isSelf && !simulating) return true;
+    return canSee(viewer, s.grades);
+  });
   const ids = visible.map((s) => s.discord_id).filter((d): d is string => !!d);
 
   // Compte du mois : borne [1er du mois, 1er du mois suivant[.
