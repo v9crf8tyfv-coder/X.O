@@ -125,6 +125,8 @@ export default function LauncherSection() {
   const rpRef = useRef<HTMLInputElement>(null);
   const buildRef = useRef<HTMLInputElement>(null);
   const comRef = useRef<HTMLInputElement>(null);
+  // Zone « Ajouter » (bas de page) : on y atterrit direct à l'ouverture de la section.
+  const addRef = useRef<HTMLDivElement>(null);
 
   async function load() {
     setLoading(true);
@@ -177,6 +179,14 @@ export default function LauncherSection() {
     } catch { /* ignore */ }
   }
   useEffect(() => { load(); loadBackup(); loadServerCfg(); loadGdrive(); loadDatapacks(); }, []);
+  // À l'ouverture, une fois la liste chargée, on descend direct sur la zone « Ajouter » (bas de page).
+  useEffect(() => {
+    if (loading) return;
+    const t = window.setTimeout(() => {
+      addRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+    return () => window.clearTimeout(t);
+  }, [loading]);
 
   /** Restaure le manifeste depuis la dernière sauvegarde MANUELLE (au cas où une manip a tout effacé). */
   async function restore() {
@@ -714,7 +724,7 @@ export default function LauncherSection() {
       </div>
 
       {/* Ajout */}
-      <div className="lchr-card">
+      <div className="lchr-card" ref={addRef}>
         <h3>Ajouter</h3>
         <div className="lchr-add">
           <button className="btn-sec" onClick={() => modRef.current?.click()}>+ Mods (.jar)</button>
