@@ -17,6 +17,7 @@ import { successEmbed, errorEmbed } from '../lib/embeds.js';
 import {
   buildAbsenceEmbed,
   buildAbsenceButtons,
+  repositionAbsencePanel,
   type AbsenceRecord,
 } from '../lib/absence.js';
 import { parseFrDate, toIsoDate } from '../lib/dates.js';
@@ -168,6 +169,9 @@ export const absenceCreate: ComponentHandler<ModalSubmitInteraction> = {
       components: [buildAbsenceButtons(id)],
     });
     await db()`update absences set message_id = ${msg.id} where id = ${id}`;
+
+    // Repose le panneau "Poser une absence" juste en dessous -> toujours accessible en bas.
+    await repositionAbsencePanel(interaction.client).catch(() => {});
 
     await interaction.reply({
       embeds: [successEmbed('Absence posée', 'Ton absence a été enregistrée.')],

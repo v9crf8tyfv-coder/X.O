@@ -3,8 +3,15 @@ import {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
+  type Client,
+  type TextChannel,
 } from 'discord.js';
+import { CHANNELS, BRAND_COLOR } from '@xo/shared';
 import { formatFrDate, daysRemaining } from './dates.js';
+import { repostPanelAtBottom } from './panelMessage.js';
+
+/** Clé du panneau "Poser une absence" dans bot_state (même message réutilisé). */
+export const ABSENCE_PANEL_KEY = 'panel_absence';
 
 export interface AbsenceRecord {
   id: string;
@@ -59,6 +66,41 @@ export function buildAbsenceEmbed(a: AbsenceRecord, archived = false): EmbedBuil
     .setTitle('📅 Nouvelle absence')
     .setDescription(lines.join('\n'))
     .setTimestamp();
+}
+
+/** Panneau "Poser une absence" (l'embed + le bouton d'ouverture du modal).
+ *  Utilisé par /setup-absence ET reposté automatiquement tout en bas du salon. */
+export function buildAbsencePanel(): {
+  embeds: EmbedBuilder[];
+  components: ActionRowBuilder<ButtonBuilder>[];
+} {
+  const embed = new EmbedBuilder()
+    .setColor(BRAND_COLOR)
+    .setTitle('📅 Absences')
+    .setDescription(
+      'Tu vas être absent ? Clique sur le bouton ci-dessous pour **poser une absence**.\n' +
+        'Elle sera visible ici et tu passeras "en absence" dans l\'effectif du staff.',
+    )
+    .setFooter({ text: 'X.O • Absences' });
+
+  const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    new ButtonBuilder()
+      .setCustomId('absence:new')
+      .setLabel('Poser une absence')
+      .setEmoji('📝')
+      .setStyle(ButtonStyle.Primary),
+  );
+
+  return { embeds: [embed], components: [row] };
+}
+
+/** Repose le panneau "Poser une absence" tout en bas du salon des absences :
+ *  comme ça il est TOUJOURS le dernier message (accès immédiat, plus besoin de remonter).
+ *  Appelé après chaque nouvelle absence et une fois au démarrage du bot. */
+export async function repositionAbsencePanel(client: Client): Promise<void> {
+  const channel = await client.channels.fetch(CHANNELS.absences).catch(() => null);
+  if (!channel?.isTextBased()) return;
+  await repostPanelAtBottom(channel as TextChannel, ABSENCE_PANEL_KEY, buildAbsencePanel());
 }
 
 /** Boutons d'une absence active (Archiver / Supprimer / Modifier) */
