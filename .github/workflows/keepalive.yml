@@ -16,5 +16,7 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Reveiller le panel
-        run: curl -fsS --max-time 90 https://xo-panel-web.onrender.com/ > /dev/null || true
+      - name: Reveiller le panel + garder Supabase actif
+        # On tape /api/health : ca reveille Render ET ca interroge Postgres (Supabase) + MySQL,
+        # ce qui empeche AUSSI la mise en pause Supabase (inactivite 7 j). Deux problemes d'un coup.
+        run: curl -fsS --max-time 90 https://xo-panel-web-g7on.onrender.com/api/health > /dev/null || true
