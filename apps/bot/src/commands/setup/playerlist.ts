@@ -65,6 +65,17 @@ export const playerlist: SlashCommand = {
         entries = await withTimeout(db()<{ pseudo: string; grade: string }[]>`
           select pseudo, primary_grade as grade from staff where active = true
         ` as unknown as Promise<{ pseudo: string; grade: string }[]>, 4000);
+        // Fonda / co-fonda : PAS de carte staff -> absents de `staff`. On les prend depuis
+        // leur compte panel (accounts), par pseudo Minecraft. Ils ne sont affichés qu'aux fonda
+        // plus bas (masquage déjà en place). Même logique que le suivi du temps de jeu.
+        const founders = await withTimeout(db()<{ pseudo: string; grade: string }[]>`
+          select minecraft_pseudo as pseudo, site_grade as grade from accounts
+          where site_grade in ('fondateur', 'cofondateur') and minecraft_pseudo is not null
+        ` as unknown as Promise<{ pseudo: string; grade: string }[]>, 4000);
+        const seen = new Set(entries.map((e) => e.pseudo.toLowerCase()));
+        for (const f of founders) {
+          if (f.pseudo && !seen.has(f.pseudo.toLowerCase())) entries.push(f);
+        }
       } catch (e) {
         console.error('[playerlist] base injoignable/lente, grades ignorés:', e instanceof Error ? e.message : e);
       }
