@@ -11,7 +11,7 @@ import type { SlashCommand } from '../../types.js';
 import { BRAND_COLOR, GRADES } from '@xo/shared';
 
 // URL du panel (Render). Configurable via .env → SITE_URL
-const SITE_URL = process.env.SITE_URL ?? 'https://xo-panel-web.onrender.com';
+const SITE_URL = process.env.SITE_URL ?? 'https://xo-panel-web-g7on.onrender.com';
 
 export const panel: SlashCommand = {
   minLevel: GRADES.supermodo.level,
