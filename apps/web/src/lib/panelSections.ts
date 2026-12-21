@@ -51,8 +51,6 @@ export const PANEL_SECTIONS: PanelSectionDef[] = [
   { id: 'commandes', label: 'Commandes', icon: '⌨️', defaultLevel: 45, group: 5 },
   { id: 'cmdblocks', label: 'Command blocks', icon: '🧱', defaultLevel: 90, group: 5 },
   { id: 'automsg', label: 'Messages auto', icon: '💬', defaultLevel: 45, group: 5 },
-  // Dispatch (rôles Com/RP) + grade Affilié (créateur restreint) : Admin et +.
-  { id: 'dispatch', label: 'Dispatch & Affilié', icon: '🎬', defaultLevel: 50, group: 5 },
   { id: 'linkemeria', label: 'Link Emeria', icon: '🔗', defaultLevel: 50, group: 5 },
   { id: 'support', label: 'Support', icon: '🎫', defaultLevel: 90, group: 5 },
   // — Groupe 6 : stats —
