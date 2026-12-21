@@ -133,6 +133,11 @@ export default function PanelClient({ account }: Props) {
   const [active, setActive] = useState('profil');
   const current = sections.find((s) => s.id === active) ?? sections[0];
 
+  // Recherche dans la barre latérale : filtre les sections (salons) accessibles par leur nom.
+  const [navQuery, setNavQuery] = useState('');
+  const navQ = navQuery.trim().toLowerCase();
+  const navSections = navQ ? sections.filter((s) => s.label.toLowerCase().includes(navQ)) : sections;
+
   // Mémorise la section ouverte → on y revient après un rafraîchissement de la page.
   useEffect(() => {
     try { const s = localStorage.getItem('xo_panel_section'); if (s) setActive(s); } catch { /* ignore */ }
@@ -232,10 +237,22 @@ export default function PanelClient({ account }: Props) {
             )}
           </button>
         </div>
+        <input
+          className="nav-search"
+          type="search"
+          placeholder="Rechercher un salon…"
+          value={navQuery}
+          onChange={(e) => setNavQuery(e.target.value)}
+          aria-label="Rechercher une section"
+          style={{ margin: '0 8px 8px', padding: '7px 10px', borderRadius: 8, border: '1px solid rgba(128,128,128,0.35)', background: 'transparent', color: 'inherit', fontSize: 13, width: 'calc(100% - 16px)', boxSizing: 'border-box' }}
+        />
         <nav className="sidebar-nav">
-          {sections.map((s, i) => (
+          {navSections.length === 0 && (
+            <p style={{ padding: '4px 12px', opacity: 0.6, fontSize: 13 }}>Aucun salon trouvé.</p>
+          )}
+          {navSections.map((s, i) => (
             <div key={s.id} style={{ display: 'contents' }}>
-              {i > 0 && sections[i - 1]!.group !== s.group && <div className="nav-sep" aria-hidden="true" />}
+              {i > 0 && navSections[i - 1]!.group !== s.group && <div className="nav-sep" aria-hidden="true" />}
               <button
                 className={`nav-item ${active === s.id ? 'active' : ''}`}
                 onClick={() => setActive(s.id)}
