@@ -135,20 +135,6 @@ export default function ServeursSection() {
             </span>
             <span className="pt-rowtotal">›</span>
           </button>
-          <button className="pt-row" onClick={() => setSub('effectif')}>
-            <span className="pt-staff">
-              <span className="row-emoji">📋</span> <strong>Effectif Discord</strong>
-              <span className="pt-grade">Ajouter / voir le staff</span>
-            </span>
-            <span className="pt-rowtotal">›</span>
-          </button>
-          <button className="pt-row" onClick={() => setSub('playlist')}>
-            <span className="pt-staff">
-              <span className="row-emoji">🎬</span> <strong>Playlist</strong>
-              <span className="pt-grade">Grades affichés dans /playerlist</span>
-            </span>
-            <span className="pt-rowtotal">›</span>
-          </button>
         </div>
       </div>
     );
