@@ -15,6 +15,23 @@ import { highestGrade } from '../../lib/permissions.js';
 const HOST = 'emeriamc.mine.gg';
 const PORT = 10006;
 
+/** Nom de l'emoji Discord (logo) pour un grade. '' si aucun — l'emoji est résolu au runtime. */
+function gradeEmojiName(gk: string): string {
+  if (gk.startsWith('modo')) return 'LogoModo';
+  if (gk === 'responsable' || gk.startsWith('resp_')) return 'LogoResp';
+  switch (gk) {
+    case 'fondateur': return 'LogoFondateur';
+    case 'cofondateur': return 'LogoCF';
+    case 'admin': return 'LogoAdmin';
+    case 'supermodo': return 'logo_super_modo';
+    case 'buildeur': return 'LogoBuildeur';
+    case 'com': return 'LogoCom';
+    case 'betatesteur': return 'LogoBetaTest';
+    case 'dev': return 'LogoDev';
+    default: return '';
+  }
+}
+
 export const playerlist: SlashCommand = {
   minLevel: GRADES.supermodo.level,
   data: new SlashCommandBuilder()
@@ -74,8 +91,16 @@ export const playerlist: SlashCommand = {
     }
     staff.sort((a, b) => getGrade(b.grade).level - getGrade(a.grade).level);
 
+    // Logo du grade (emoji custom du serveur) devant chaque ligne ; vide si l'emoji n'existe pas.
+    const gradeEmoji = (gk: string): string => {
+      const name = gradeEmojiName(gk);
+      if (!name) return '';
+      const e = interaction.guild?.emojis.cache.find((em) => em.name === name);
+      return e ? `${e.toString()} ` : '';
+    };
+
     const staffTxt = staff.length
-      ? staff.map((s) => `**${getGrade(s.grade).label}** · ${s.name}`).join('\n')
+      ? staff.map((s) => `${gradeEmoji(s.grade)}**${getGrade(s.grade).label}** · ${s.name}`).join('\n')
       : '—';
     const joueurTxt = joueurs.length ? joueurs.join('\n') : '—';
 
