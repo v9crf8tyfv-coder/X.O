@@ -141,7 +141,11 @@ const FORMATIONS_SM: Fiche[] = [
       {
         heading: 'Derank',
         paragraphs: [
-          "Partie à compléter. Elle sera ajoutée dès que tu me la dictes.",
+          "Pour un derank, seuls les administrateurs peuvent te prévenir qu'une personne va être rétrogradée. Soit ils s'en occupent eux-mêmes, soit ils te donnent la permission de le faire. Si on te donne la main, tu postes le message annonçant que c'est terminé pour la personne.",
+        ],
+        bullets: [
+          "Si le départ se passe en mauvais termes, tu peux l'expulser directement du Discord staff.",
+          "Si le départ est serein, par exemple une démission et la personne reste correcte, tu peux la laisser poster un dernier message, et les responsables staff finaliseront le retrait.",
         ],
       },
     ],
