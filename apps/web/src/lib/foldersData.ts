@@ -94,7 +94,7 @@ const FORMATIONS_SM: Fiche[] = [
   },
   {
     num: 2,
-    title: 'Rank et derank',
+    title: 'Rank / Derank',
     subtitle: "Savoir quand et comment rank un membre, et la responsabilité que cela engage.",
     sections: [
       {
