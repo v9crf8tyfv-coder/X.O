@@ -659,3 +659,93 @@ html, body {
   font: inherit;
   margin-bottom: 12px;
 }
+.fold-here { font-weight: 600; color: var(--text); }
+
+/* Case formation : numéro + aperçu de la feuille */
+.fiche-tile {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 10px 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.1s ease, border-color 0.1s ease;
+}
+.fiche-tile:hover { transform: translateY(-3px); border-color: var(--accent-2); }
+.fiche-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: 8px;
+}
+.fiche-prev {
+  width: 72px;
+  aspect-ratio: 1 / 1.414;
+  background: #fff;
+  border: 1px solid #e5e7ef;
+  border-radius: 4px;
+  padding: 8px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 2px 6px rgba(30, 30, 60, 0.12);
+}
+.fiche-prev-bar { height: 3px; width: 60%; background: var(--accent); border-radius: 2px; }
+.fiche-prev-title {
+  font-size: 6px;
+  line-height: 1.2;
+  color: #1a1d29;
+  font-weight: 600;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.fiche-prev-line { height: 2px; background: #d1d5db; border-radius: 1px; }
+.fiche-prev-line.short { width: 60%; }
+
+/* Feuille A4 ouverte */
+.fiche-stage { display: flex; justify-content: center; padding: 8px 0 4px; }
+.fiche-sheet {
+  width: 100%;
+  max-width: 560px;
+  background: #fff;
+  color: #1a1d29;
+  border: 1px solid #e5e7ef;
+  border-radius: 6px;
+  box-shadow: 0 10px 30px rgba(30, 30, 60, 0.12);
+  padding: 38px 42px;
+}
+.fiche-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 2px solid var(--accent);
+  padding-bottom: 10px;
+  margin-bottom: 18px;
+}
+.fiche-cat { font-size: 0.72rem; letter-spacing: 0.04em; color: var(--accent); font-weight: 600; }
+.fiche-nb { font-size: 0.72rem; color: #6b7280; }
+.fiche-title { font-size: 1.5rem; font-weight: 600; margin: 0 0 4px; color: #1a1d29; }
+.fiche-sub { font-size: 0.85rem; color: #6b7280; margin: 0 0 18px; }
+.fiche-empty { font-size: 0.9rem; color: #9ca3af; font-style: italic; }
+.fiche-h { font-size: 0.92rem; font-weight: 600; color: #26215c; margin: 18px 0 6px; }
+.fiche-p { font-size: 0.9rem; line-height: 1.65; color: #374151; margin: 0 0 8px; }
+.fiche-li { font-size: 0.9rem; line-height: 1.6; color: #374151; margin: 0 0 4px; padding-left: 16px; position: relative; }
+.fiche-li:before { content: ""; position: absolute; left: 2px; top: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent-2); }
