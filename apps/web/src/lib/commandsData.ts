@@ -200,9 +200,9 @@ export const COMMAND_CATEGORIES: CommandCategory[] = [
       { cmd: 'monture', desc: 'Ouvrir ses montures.' },
       { cmd: 'pub', desc: 'Afficher un badge / une pub de grade.' },
       { cmd: 'OPcosg', op: true, old: 'cosg', desc: 'Donner un cosmétique à un joueur.' },
-      { cmd: 'OPcosundo', op: true, old: 'cosundo', desc: 'Annuler un don de cosmétique.' },
+      { cmd: 'OPcosrm', op: true, old: 'cosundo', desc: 'Retirer un cosmétique à un joueur.' },
       { cmd: 'OPmog', op: true, old: 'mog', desc: 'Donner une monture à un joueur.' },
-      { cmd: 'OPmoundo', op: true, old: 'moundo', desc: 'Annuler un don de monture.' },
+      { cmd: 'OPmorm', op: true, old: 'moundo', desc: 'Retirer une monture à un joueur.' },
     ],
   },
   {
