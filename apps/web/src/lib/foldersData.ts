@@ -92,7 +92,60 @@ const FORMATIONS_SM: Fiche[] = [
       },
     ],
   },
-  { num: 2, title: 'Rank et derank' },
+  {
+    num: 2,
+    title: 'Rank et derank',
+    subtitle: "Savoir quand et comment rank un membre, et la responsabilité que cela engage.",
+    sections: [
+      {
+        heading: 'Le principe',
+        paragraphs: [
+          "Cette formation porte sur la décision de rank ou non une personne, et sur la procédure à suivre du début à la fin.",
+        ],
+      },
+      {
+        heading: 'La candidature écrite',
+        paragraphs: [
+          "Lorsqu'une candidature écrite est postée sur le forum, tous les opérateurs reçoivent un ping du bot. Chaque opérateur, quel que soit son grade, peut donner son avis, par exemple en ouvrant un fil de discussion sous la notification. La décision finale d'accepter ou non la candidature écrite revient aux administrateurs.",
+        ],
+      },
+      {
+        heading: "L'oral",
+        paragraphs: [
+          "Une fois la candidature écrite acceptée, le candidat passe un oral en vocal avec un opérateur. En tant que Super-Modérateur, tu peux faire passer cet oral.",
+          "Les questions se trouvent dans l'onglet Candidature, dans les messages épinglés. Tu notes le résultat de l'oral dans le message épinglé Réponse candidature orale. Ce résultat est présenté à l'assemblée le jour même, la réponse est oui ou non.",
+        ],
+      },
+      {
+        heading: 'Le rank',
+        paragraphs: [
+          "Lorsque le candidat a réussi l'écrit et l'oral, et qu'il est venu en vocal avec un opérateur ayant validé ces deux étapes, admin ou non, tu peux procéder au rank. Dans le salon Rank des rangs, section staff, tu postes un message avec le grade à attribuer et le pseudo en jeu du joueur.",
+        ],
+        bullets: [
+          "Tu ne peux pas rank une personne de ton grade ou d'un grade supérieur.",
+          "Pour un membre de ton grade, c'est possible uniquement avec l'autorisation d'un admin.",
+        ],
+      },
+      {
+        heading: "Avant d'annoncer",
+        paragraphs: [
+          "Tu ne postes pas tout de suite les annonces en Taverne Staff et Taverne Générale. Tu attends d'abord la confirmation d'un responsable staff. Une fois confirmé, tu peux poster ces annonces et commencer la formation.",
+        ],
+      },
+      {
+        heading: 'Ta responsabilité',
+        paragraphs: [
+          "En postant dans Rank des rangs, tu reconnais être responsable de ce rank. En cas de problème de formation ou autre, c'est toi qui en répondras. Veille donc à indiquer le bon grade et le bon pseudo en jeu.",
+        ],
+      },
+      {
+        heading: 'Derank',
+        paragraphs: [
+          "Partie à compléter. Elle sera ajoutée dès que tu me la dictes.",
+        ],
+      },
+    ],
+  },
   { num: 3, title: 'Utilitaires et outils à disposition' },
   { num: 4, title: 'Gestion et autorité staff' },
   { num: 5, title: 'Gestion staff et organisation' },
