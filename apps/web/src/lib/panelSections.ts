@@ -25,7 +25,7 @@ export interface PanelSectionDef {
 export const PANEL_SECTIONS: PanelSectionDef[] = [
   // — Groupe 1 : perso —
   { id: 'profil', label: 'Profil', icon: '👤', defaultLevel: 0, group: 1 },
-  { id: 'liens', label: 'Liens utiles', icon: '🔗', defaultLevel: 50, group: 1 },
+  { id: 'liens', label: 'Dossiers', icon: '📁', defaultLevel: 10, group: 1 },
   // — Groupe 2 : staff —
   { id: 'staff', label: 'Gestion Staff', icon: '🧑‍💼', defaultLevel: 50, soon: true, strictLevel: true, group: 2 },
   { id: 'rp', label: 'Gestion RP', icon: '🎭', defaultLevel: 70, extraGrade: 'opresp_rp', group: 2 },
