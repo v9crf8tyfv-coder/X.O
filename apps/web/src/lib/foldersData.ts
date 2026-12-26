@@ -150,7 +150,37 @@ const FORMATIONS_SM: Fiche[] = [
       },
     ],
   },
-  { num: 3, title: 'Utilitaires et outils à disposition' },
+  {
+    num: 3,
+    title: 'Utilitaires et outils à disposition',
+    subtitle: "Les outils qu'Emeria met à ta disposition, et la règle simple pour t'en servir.",
+    sections: [
+      {
+        heading: 'Ce qui est à ta disposition',
+        paragraphs: [
+          "En tant que Super-Modérateur, tu as accès à tous les outils qu'Emeria met à disposition du staff, en jeu comme en dehors.",
+        ],
+        bullets: [
+          'Le XO Panel, le panneau de gestion du staff.',
+          "Le Discord et l'ensemble de ses outils.",
+          "Les autres outils fournis par Emeria pour t'aider dans ton rôle.",
+        ],
+      },
+      {
+        heading: 'Créer ton compte',
+        paragraphs: [
+          "Pour accéder au XO Panel, tu dois d'abord y créer ton compte. C'est le point de passage pour tout ce qui concerne la gestion du staff.",
+        ],
+      },
+      {
+        heading: 'La règle à retenir',
+        paragraphs: [
+          "Avoir accès à un outil ne veut pas dire qu'il faut forcément l'utiliser. Si tu ne sais pas à quoi sert un outil, en jeu ou ailleurs, tu ne t'en sers pas.",
+          "Dans ce cas, tu demandes avant de l'utiliser. On ne te reprochera jamais une question, on te reprochera une mauvaise manipulation.",
+        ],
+      },
+    ],
+  },
   { num: 4, title: 'Gestion et autorité staff' },
   { num: 5, title: 'Gestion staff et organisation' },
   { num: 6, title: 'Tag' },
