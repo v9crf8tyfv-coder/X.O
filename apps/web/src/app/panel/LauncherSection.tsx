@@ -106,8 +106,10 @@ export default function LauncherSection() {
   const [srvConfigured, setSrvConfigured] = useState(false);
   const [toServer, setToServer] = useState(false);
   const [srv, setSrv] = useState<{ on: boolean; pct: number }>({ on: false, pct: 0 });
-  // Fin d'implémentation : 'success' = barre verte brève, 'restart' = encadré "tu peux redémarrer" (15 s)
+  // Fin d'implémentation : 'success' = barre verte brève, 'restart' = rappel de redémarrage manuel (secours)
   const [finish, setFinish] = useState<'idle' | 'success' | 'restart'>('idle');
+  // Redémarrage auto du serveur après un push : fermeture puis ouverture, suivi par ping.
+  const [rst, setRst] = useState<{ phase: 'idle' | 'closing' | 'opening' | 'done'; pct: number }>({ phase: 'idle', pct: 0 });
   // Message de confirmation après une suppression (d'où le mod a été retiré)
   const [delMsg, setDelMsg] = useState('');
 
@@ -305,7 +307,7 @@ export default function LauncherSection() {
         if (!r.ok) {
           setSrv({ on: false, pct: 0 });
           if (j.error === 'ftp_non_configure') {
-            setError('Mods bien dans le launcher. Upload serveur non configuré : ajoute OMGSERV_FTP_USER + OMGSERV_FTP_PASSWORD dans Vercel.');
+            setError('Mods bien dans le launcher. Upload serveur non configuré : ajoute OMGSERV_FTP_USER + OMGSERV_FTP_PASSWORD dans Render.');
           } else {
             setError(`Serveur (${names[i]}) : ${j.error || 'échec de l\'upload'}`);
           }
@@ -318,14 +320,74 @@ export default function LauncherSection() {
       serverPushed = true;
     }
     setImplemented(true);
-    finishFlow(serverPushed); // barre verte brève, puis rappel "tu peux redémarrer" 15 s si serveur poussé
+    if (serverPushed) await runRestart();   // redémarrage auto : fermeture puis ouverture, suivi par ping
+    else finishFlow(false);
   }
 
-  /** Fin : barre verte ~2 s, puis (si le serveur a reçu des mods) rappel de redémarrage pendant 15 s. */
-  function finishFlow(serverPushed: boolean) {
+  /** Fin (cas sans push serveur) : simple barre verte ~2 s. */
+  function finishFlow(_serverPushed: boolean) {
     setFinish('success');
-    window.setTimeout(() => setFinish(serverPushed ? 'restart' : 'idle'), 2000);
-    if (serverPushed) window.setTimeout(() => setFinish('idle'), 17000);
+    window.setTimeout(() => setFinish('idle'), 2000);
+  }
+
+  /** Le serveur Minecraft répond-il ? (ping via l'API server-sync). */
+  async function serverOnline(): Promise<boolean> {
+    try {
+      const r = await fetch('/api/launcher/server-sync');
+      if (!r.ok) return false;
+      const j = await r.json();
+      return !!j.online;
+    } catch { return false; }
+  }
+
+  /**
+   * Redémarrage 100% auto après un push serveur. On déclenche /ecrestart par RCON
+   * (annonce en jeu + sauvegarde + arrêt anormal -> OMGServ relance tout seul), puis on
+   * suit l'état par ping : fermeture du serveur, puis ouverture, jusqu'au retour en ligne.
+   */
+  async function runRestart() {
+    setFinish('idle');
+    setRst({ phase: 'closing', pct: 6 });
+    let armed = false;
+    try {
+      const r = await fetch('/api/launcher/server-sync', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'restart' }),
+      });
+      const j = await r.json().catch(() => ({} as { done?: boolean }));
+      armed = r.ok && !!j.done;
+    } catch { armed = false; }
+
+    if (!armed) {
+      // RCON non armé (OMGSERV_RESTART != "1") ou indisponible : rappel de redémarrage manuel.
+      setRst({ phase: 'idle', pct: 0 });
+      setFinish('restart');
+      return;
+    }
+
+    const sleep = (ms: number) => new Promise((res) => window.setTimeout(res, ms));
+
+    // 1) Fermeture : ecrestart prévient 5 s puis coupe. On attend que le port tombe.
+    for (let i = 0; i < 14; i++) {              // ~42 s max
+      await sleep(3000);
+      setRst((s) => ({ phase: 'closing', pct: Math.min(42, s.pct + 3) }));
+      if (!(await serverOnline())) break;
+    }
+    // 2) Ouverture : OMGServ relance, on attend que le serveur réponde de nouveau.
+    setRst({ phase: 'opening', pct: 46 });
+    let back = false;
+    for (let i = 0; i < 50; i++) {              // ~150 s max (serveur moddé = long à charger)
+      await sleep(3000);
+      setRst((s) => ({ phase: 'opening', pct: Math.min(96, s.pct + 2) }));
+      if (await serverOnline()) { back = true; break; }
+    }
+    if (back) {
+      setRst({ phase: 'done', pct: 100 });
+      window.setTimeout(() => setRst({ phase: 'idle', pct: 0 }), 6000);
+    } else {
+      // Pas revenu dans les temps : on laisse le rappel manuel au cas où.
+      setRst({ phase: 'idle', pct: 0 });
+      setFinish('restart');
+    }
   }
 
   async function del(kind: Kind, name: string) {
@@ -752,12 +814,15 @@ export default function LauncherSection() {
         {impl.on && <Bar pct={impl.pct} label={`Launcher… ${impl.pct}%`} />}
         {drv.on && <Bar pct={drv.pct} label={`Google Drive… ${drv.pct}%`} />}
         {srv.on && <Bar pct={srv.pct} label={`Serveur OMGServ… ${srv.pct}%`} />}
+        {rst.phase === 'closing' && <Bar pct={rst.pct} label={`Fermeture du serveur… ${rst.pct}%`} />}
+        {rst.phase === 'opening' && <Bar pct={rst.pct} label={`Ouverture du serveur… ${rst.pct}%`} />}
+        {rst.phase === 'done' && <Bar pct={100} label="Serveur en ligne — mods appliqués." ok />}
         {finish === 'success' && (
           <Bar pct={100} label="Terminé — tout est uploadé." ok />
         )}
         {finish === 'restart' && (
           <div style={{ marginTop: 12, background: 'rgba(124,92,255,.10)', border: '1px solid rgba(124,92,255,.35)', borderRadius: 10, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 13 }}>Mods en ligne. Tu peux redémarrer le serveur pour les appliquer.</span>
+            <span style={{ fontSize: 13 }}>Mods en ligne. Le redémarrage automatique n&apos;a pas pu se faire, redémarre le serveur à la main sur OMGServ.</span>
             <a href="https://panel.omgserv.com" target="_blank" rel="noopener" className="btn-accent" style={{ textDecoration: 'none' }}>
               Redémarrer le serveur
             </a>
@@ -772,7 +837,7 @@ export default function LauncherSection() {
             </label>
             {!srvConfigured && (
               <p className="lchr-hint" style={{ marginTop: 4 }}>
-                Serveur non connecté : ajoute OMGSERV_FTP_USER + OMGSERV_FTP_PASSWORD dans Vercel pour activer l&apos;upload serveur + redémarrage.
+                Serveur non connecté : ajoute OMGSERV_FTP_USER + OMGSERV_FTP_PASSWORD dans Render pour activer l&apos;upload serveur + redémarrage.
               </p>
             )}
             <button className="btn-accent" onClick={implement} style={{ marginTop: 10 }}>
