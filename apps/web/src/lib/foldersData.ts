@@ -45,7 +45,7 @@ export function viewLevelFor(gradeKey: string): number {
 const FORMATIONS_SM: Fiche[] = [
   {
     num: 1,
-    title: 'Explication de son rôle',
+    title: 'Explication du rôle',
     subtitle: "Comprendre ta place, tes responsabilités et ton autorité en tant que Super-Modérateur.",
     sections: [
       {
@@ -94,7 +94,7 @@ const FORMATIONS_SM: Fiche[] = [
   },
   {
     num: 2,
-    title: 'Rank / Derank',
+    title: 'Rank / Derank un membre du staff',
     subtitle: "Savoir quand et comment rank un membre, et la responsabilité que cela engage.",
     sections: [
       {
@@ -153,14 +153,14 @@ const FORMATIONS_SM: Fiche[] = [
   { num: 3, title: 'Utilitaires et outils à disposition' },
   { num: 4, title: 'Gestion et autorité staff' },
   { num: 5, title: 'Gestion staff et organisation' },
-  { num: 6, title: 'Tag en jeu' },
-  { num: 7, title: 'Ezone en jeu' },
-  { num: 8, title: 'Signbaton' },
-  { num: 9, title: 'Servbank et event bank' },
+  { num: 6, title: 'Tag' },
+  { num: 7, title: 'Ezone' },
+  { num: 8, title: 'Sign ainsi que SignBaton' },
+  { num: 9, title: 'Banques' },
   { num: 10, title: 'Nation' },
   { num: 11, title: 'World Edit' },
   { num: 12, title: 'Assemblée' },
-  { num: 13, title: 'Item perso' },
+  { num: 13, title: 'Item personnalisés' },
   { num: 14, title: 'Prise d\u2019initiative, questionnaires et Google Docs' },
 ];
 
