@@ -119,7 +119,7 @@ const FORMATIONS_SM: Fiche[] = [
       {
         heading: 'Le rank',
         paragraphs: [
-          "Lorsque le candidat a réussi l'écrit et l'oral, et qu'il est venu en vocal avec un opérateur ayant validé ces deux étapes, admin ou non, tu peux procéder au rank. Dans le salon Rank des rangs, section staff, tu postes un message avec le grade à attribuer et le pseudo en jeu du joueur.",
+          "Lorsque le candidat a réussi l'écrit et l'oral, et qu'il est venu en vocal avec un opérateur ayant validé ces deux étapes, admin ou non, tu peux procéder au rank. Dans le salon Rank / Derank, section staff, tu postes un message avec le grade à attribuer et le pseudo en jeu du joueur.",
         ],
         bullets: [
           "Tu ne peux pas rank une personne de ton grade ou d'un grade supérieur.",
@@ -135,7 +135,7 @@ const FORMATIONS_SM: Fiche[] = [
       {
         heading: 'Ta responsabilité',
         paragraphs: [
-          "En postant dans Rank des rangs, tu reconnais être responsable de ce rank. En cas de problème de formation ou autre, c'est toi qui en répondras. Veille donc à indiquer le bon grade et le bon pseudo en jeu.",
+          "En postant dans Rank / Derank, tu reconnais être responsable de ce rank. En cas de problème de formation ou autre, c'est toi qui en répondras. Veille donc à indiquer le bon grade et le bon pseudo en jeu.",
         ],
       },
       {
