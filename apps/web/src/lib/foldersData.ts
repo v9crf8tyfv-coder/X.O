@@ -343,6 +343,12 @@ const FORMATIONS_SM: Fiche[] = [
           "Ce principe vaut pour énormément d'autres usages, pas seulement les tags. Dès que tu veux cibler précisément, tu reviens aux sélecteurs et aux crochets.",
         ],
       },
+      {
+        heading: 'Les commandes classiques',
+        paragraphs: [
+          "En dehors des sélecteurs, toutes les commandes classiques de Minecraft sont d'actualité et à ta disposition, par exemple /give, /fill, /weather, et toutes les autres du même genre.",
+        ],
+      },
     ],
   },
   { num: 7, title: 'Tag' },
