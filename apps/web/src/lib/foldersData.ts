@@ -308,7 +308,8 @@ const FORMATIONS_SM: Fiche[] = [
       {
         heading: 'Le rapport',
         paragraphs: [
-          "Une DA des points staffs est disponible dans le salon Rapport Point Staff. Tu t'en sers pour ton compte rendu après chaque point.",
+          "Après chaque point, tu remplis le compte rendu dans le salon Rapport Point Staff. Une DA des points staffs y est disponible, tu t'en sers comme modèle.",
+          'Le titre du rapport suit toujours ce format : Pseudo jj/mm/aaaa.',
         ],
       },
     ],
