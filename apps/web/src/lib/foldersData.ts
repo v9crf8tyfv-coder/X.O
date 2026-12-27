@@ -187,7 +187,41 @@ const FORMATIONS_SM: Fiche[] = [
       },
     ],
   },
-  { num: 4, title: 'Gestion et autorité staff' },
+  {
+    num: 4,
+    title: 'Autorité staff',
+    subtitle: "Ton devoir d'intervenir quand un staff commet une erreur, et sur qui s'exerce ton autorité.",
+    sections: [
+      {
+        heading: "Ton devoir d'intervention",
+        paragraphs: [
+          "Dès qu'un membre du staff commet une erreur, ou dans toute situation qui le demande, tu dois intervenir. Ce n'est pas une option, c'est une obligation liée à ton grade.",
+        ],
+      },
+      {
+        heading: 'Comment intervenir',
+        paragraphs: [
+          "Tu déplaces le staff concerné dans un salon à part, tu le fais venir, et tu lui expliques fermement ce qui ne va pas. Le ton reste correct, mais le message doit être clair, l'erreur doit être comprise et ne pas se reproduire.",
+        ],
+      },
+      {
+        heading: "Sur qui s'exerce ton autorité",
+        paragraphs: [
+          "Ton autorité s'applique à tous les grades en dessous de toi, tu as une autorité totale sur eux.",
+        ],
+        bullets: [
+          "Elle ne s'applique pas aux autres Super-Modérateurs.",
+          "Elle ne s'applique pas aux grades au-dessus de toi.",
+        ],
+      },
+      {
+        heading: 'Prévenir un administrateur',
+        paragraphs: [
+          "À chaque erreur constatée, tu dois prévenir un administrateur. C'est lui qui décidera d'appliquer une sanction ou non. Ton rôle est d'intervenir et de faire remonter, pas de sanctionner toi-même.",
+        ],
+      },
+    ],
+  },
   { num: 5, title: 'Gestion staff et organisation' },
   { num: 6, title: 'Tag' },
   { num: 7, title: 'Ezone' },
