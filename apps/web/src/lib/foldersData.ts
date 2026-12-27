@@ -522,7 +522,50 @@ const FORMATIONS_SM: Fiche[] = [
       },
     ],
   },
-  { num: 10, title: 'Banques' },
+  {
+    num: 10,
+    title: 'Bank',
+    subtitle: "Les banques d'Emeria, la banque serveur et les cagnottes d'event, et leurs commandes.",
+    sections: [
+      {
+        heading: 'La banque serveur',
+        paragraphs: [
+          "La banque serveur est une réserve d'argent commune, gérée par le staff. C'est la banque à utiliser en priorité pour récompenser les joueurs.",
+        ],
+        bullets: [
+          '/OPservbank affiche le solde de la banque serveur.',
+          "/OPservbkgv montant ajoute de l'argent dans la banque serveur.",
+          "/OPservbkrm montant retire de l'argent de la banque serveur.",
+          '/OPpaybk pseudo montant verse de l\'argent à un joueur depuis la banque serveur.',
+        ],
+      },
+      {
+        heading: 'Pourquoi passer par la banque',
+        paragraphs: [
+          "Verser depuis la banque serveur ne crée pas d'argent, le montant est pris sur la réserve. Contrairement à un give qui crée de la monnaie, cela garde l'économie saine. C'est pour ça que la banque est la voie à privilégier pour les récompenses.",
+        ],
+      },
+      {
+        heading: "Les banques d'event",
+        paragraphs: [
+          "Une banque d'event, c'est une cagnotte nommée, créée le temps d'un event. Les joueurs peuvent y verser, et tu peux ensuite la redistribuer.",
+        ],
+        bullets: [
+          '/OPcreatebkevent nom crée une cagnotte d\'event.',
+          '/OPeventbk nom affiche le solde de la cagnotte.',
+          '/OPpaybkevent nom montant, un joueur verse ce montant de son propre argent dans la cagnotte.',
+          '/OPpaybkevent nom cible montant, la cagnotte verse ce montant à un joueur.',
+          '/OPdeleteevent nom supprime la cagnotte.',
+        ],
+      },
+      {
+        heading: 'Qui peut quoi',
+        paragraphs: [
+          "Consulter un solde est ouvert au staff. En revanche, créer une cagnotte, ajouter, retirer ou verser de l'argent demande les droits administrateur.",
+        ],
+      },
+    ],
+  },
   { num: 11, title: 'Nation' },
   { num: 12, title: 'World Edit' },
   { num: 13, title: 'Assemblée' },
