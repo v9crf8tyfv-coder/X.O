@@ -464,7 +464,7 @@ const FORMATIONS_SM: Fiche[] = [
   },
   {
     num: 9,
-    title: 'Signe bâton',
+    title: 'SignBaton',
     subtitle: "Créer des panneaux à commande que n'importe quel joueur peut cliquer, avec l'EmeriaBaton.",
     sections: [
       {
@@ -532,5 +532,5 @@ const FORMATIONS_SM: Fiche[] = [
 
 /** Arborescence par grade. Une entrée par grade qui a du contenu. */
 export const CATEGORY_FOLDERS: Record<string, Folder[]> = {
-  supermodo: [{ id: 'formations', name: 'Formations', fiches: FORMATIONS_SM }],
+  supermodo: [{ id: 'formations', name: 'Formation SM', fiches: FORMATIONS_SM }],
 };
