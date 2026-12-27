@@ -271,6 +271,12 @@ const FORMATIONS_SM: Fiche[] = [
         paragraphs: [
           "Tu peux convoquer les staffs que tu veux, mais toujours pour une vraie raison. Tu n'as pas besoin de l'accord d'un administrateur pour convoquer quelqu'un.",
           "Si tu convoques, c'est qu'il y a une raison derrière. On ne viendra pas te la demander, mais si un OP te demande de justifier, tu dois pouvoir le faire, sous peine de warn et de blâme.",
+          "Une convocation se fait par un message propre et poli, par exemple : Bonjour pseudo, tu es convoqué, merci de venir me voir prochainement ou de me communiquer tes disponibilités.",
+          "En jeu, les commandes suivantes sont obligatoires.",
+        ],
+        bullets: [
+          "Tant qu'il est convoqué, tu fais /OPbanconvoc.",
+          "Dès qu'il est venu, tu fais /OPunbanconvoc.",
         ],
       },
       {
