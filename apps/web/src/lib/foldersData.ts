@@ -41,7 +41,7 @@ export function viewLevelFor(gradeKey: string): number {
   return VIEW_OVERRIDES[gradeKey] ?? getGrade(gradeKey).level;
 }
 
-/** Les 14 formations Super-Modérateur (titres posés, contenu à remplir ensuite). */
+/** Les formations Super-Modérateur (titres posés, contenu à remplir ensuite). */
 const FORMATIONS_SM: Fiche[] = [
   {
     num: 1,
@@ -287,15 +287,16 @@ const FORMATIONS_SM: Fiche[] = [
       },
     ],
   },
-  { num: 6, title: 'Tag' },
-  { num: 7, title: 'Ezone' },
-  { num: 8, title: 'Sign ainsi que SignBaton' },
-  { num: 9, title: 'Banques' },
-  { num: 10, title: 'Nation' },
-  { num: 11, title: 'World Edit' },
-  { num: 12, title: 'Assemblée' },
-  { num: 13, title: 'Item personnalisés' },
-  { num: 14, title: 'Prise d\u2019initiative, questionnaires et Google Docs' },
+  { num: 6, title: 'Commandes Vanilla' },
+  { num: 7, title: 'Tag' },
+  { num: 8, title: 'Ezone' },
+  { num: 9, title: 'Sign ainsi que SignBaton' },
+  { num: 10, title: 'Banques' },
+  { num: 11, title: 'Nation' },
+  { num: 12, title: 'World Edit' },
+  { num: 13, title: 'Assemblée' },
+  { num: 14, title: 'Item personnalisés' },
+  { num: 15, title: 'Prise d\u2019initiative, questionnaires et Google Docs' },
 ];
 
 /** Arborescence par grade. Une entrée par grade qui a du contenu. */
