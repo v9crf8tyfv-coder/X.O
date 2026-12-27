@@ -483,17 +483,22 @@ const FORMATIONS_SM: Fiche[] = [
       {
         heading: 'Configurer le panneau',
         paragraphs: [
-          "Une fois un panneau sélectionné, tu peux tout régler, par l'interface ou par les commandes.",
+          "Quand tu cliques un panneau avec l'EmeriaBaton, une interface s'ouvre, Configuration du panneau. Tout se règle à la souris, sans aucune commande.",
         ],
         bullets: [
-          '/sign text le_texte définit le texte affiché.',
-          '/sign color la_couleur change la couleur du texte.',
-          '/sign type le_type définit le grade du panneau.',
-          '/sign addcmd la_commande ajoute une commande, tu peux en mettre plusieurs.',
-          '/sign clearcmds vide les commandes.',
-          '/sign info rappelle la configuration en cours.',
-          '/sign save enregistre et applique le panneau.',
-          '/sign remove annule le panneau, il redevient normal.',
+          'Le papier, pour saisir le texte affiché sur le panneau.',
+          'La teinture, pour passer à la couleur suivante du texte.',
+          "Le sac d'encre, pour activer ou désactiver la surbrillance du texte.",
+          "L'étiquette, pour changer le type du panneau, limité à ton grade.",
+          'Le bloc de commande, clic gauche pour ajouter une commande, clic droit pour les gérer et les supprimer une par une.',
+          "Le bloc d'émeraude, pour sauvegarder et appliquer le panneau.",
+          'La barrière, pour supprimer le panneau et le rendre normal.',
+        ],
+      },
+      {
+        heading: 'Ajouter une commande',
+        paragraphs: [
+          "Quand tu ajoutes une commande depuis l'interface, tu la saisis sans le slash du début. Tu peux en mettre plusieurs, elles se lanceront toutes au clic.",
         ],
       },
       {
