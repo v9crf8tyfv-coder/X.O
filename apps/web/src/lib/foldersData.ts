@@ -426,9 +426,14 @@ const FORMATIONS_SM: Fiche[] = [
         ],
       },
       {
-        heading: 'Les sélecteurs sont limités à la zone',
+        heading: 'Qui est visé quand tu déclenches',
         paragraphs: [
-          'Dans ces commandes, les sélecteurs @a, @e, @p et @r sont automatiquement restreints au volume de la zone. Par exemple, tp @e dans une zone ne déplace que ce qui se trouve dedans.',
+          "Quand tu déclenches une zone avec son nom, les commandes s'appliquent à ce qui se trouve dans la zone au moment du déclenchement. Les sélecteurs @a, @e, @p et @r sont automatiquement restreints au volume de la zone.",
+        ],
+        bullets: [
+          'Une commande avec un sélecteur large, comme tp @e, ne touche que les joueurs ou entités présents dans la zone.',
+          "Une commande sans sélecteur, comme heal ou tp 1 1 1, s'applique individuellement à chaque joueur présent dans la zone.",
+          'Tu peux affiner avec un tag, par exemple @a[tag=Rouge], qui se combine à la limite de la zone, seuls les joueurs taggés Rouge et présents dans la zone sont visés.',
         ],
       },
       {
@@ -457,7 +462,61 @@ const FORMATIONS_SM: Fiche[] = [
       },
     ],
   },
-  { num: 9, title: 'Sign ainsi que SignBaton' },
+  {
+    num: 9,
+    title: 'Signe bâton',
+    subtitle: "Créer des panneaux à commande que n'importe quel joueur peut cliquer, avec l'EmeriaBaton.",
+    sections: [
+      {
+        heading: 'Le principe',
+        paragraphs: [
+          "Un panneau à commande, c'est un panneau Minecraft classique auquel tu attaches une ou plusieurs commandes. Quand un joueur clique dessus, les commandes se lancent. Tu configures tout ça avec l'EmeriaBaton.",
+        ],
+      },
+      {
+        heading: "Obtenir l'EmeriaBaton",
+        bullets: [
+          "/signbaton, ou son alias /emeriabaton, te donne l'EmeriaBaton, un bâton de blaze nommé EmeriaBaton.",
+          "Clic droit avec le bâton sur un panneau, l'interface de configuration s'ouvre et le panneau est sélectionné.",
+        ],
+      },
+      {
+        heading: 'Configurer le panneau',
+        paragraphs: [
+          "Une fois un panneau sélectionné, tu peux tout régler, par l'interface ou par les commandes.",
+        ],
+        bullets: [
+          '/sign text le_texte définit le texte affiché.',
+          '/sign color la_couleur change la couleur du texte.',
+          '/sign type le_type définit le grade du panneau.',
+          '/sign addcmd la_commande ajoute une commande, tu peux en mettre plusieurs.',
+          '/sign clearcmds vide les commandes.',
+          '/sign info rappelle la configuration en cours.',
+          '/sign save enregistre et applique le panneau.',
+          '/sign remove annule le panneau, il redevient normal.',
+        ],
+      },
+      {
+        heading: 'Qui peut cliquer, qui peut créer',
+        paragraphs: [
+          "Une fois configuré, un panneau à commande est cliquable par tout le monde, sans aucune permission, quel que soit son type. Le contrôle se fait à la création, seul un staff muni de l'EmeriaBaton peut configurer un panneau.",
+          "Tu ne peux pas modifier un panneau d'un grade supérieur au tien, ni créer un panneau d'un type au-dessus de ton grade.",
+        ],
+      },
+      {
+        heading: 'Comment tournent les commandes',
+        paragraphs: [
+          "Les commandes d'un panneau se lancent au nom du joueur qui clique, mais avec les droits op. Ainsi {player} devient son pseudo, @s le vise lui, et sa position est prise en compte.",
+        ],
+      },
+      {
+        heading: 'Règle de sécurité',
+        paragraphs: [
+          "Comme n'importe quel joueur peut cliquer un panneau, tu ne mets que des commandes sûres, pensées pour les joueurs. Ne mets jamais une commande dangereuse sur un panneau, elle serait accessible à tous.",
+        ],
+      },
+    ],
+  },
   { num: 10, title: 'Banques' },
   { num: 11, title: 'Nation' },
   { num: 12, title: 'World Edit' },
