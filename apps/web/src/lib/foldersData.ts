@@ -179,6 +179,12 @@ const FORMATIONS_SM: Fiche[] = [
           "Dans ce cas, tu demandes avant de l'utiliser. On ne te reprochera jamais une question, on te reprochera une mauvaise manipulation.",
         ],
       },
+      {
+        heading: 'Uniquement dans le cadre Emeria',
+        paragraphs: [
+          "Tout ce que tu peux faire grâce à ces outils, et même ce que tu peux faire sans aucun outil, doit uniquement servir dans le cadre d'EmeriaMC. Tu ne t'en sers jamais à des fins personnelles ni en dehors du serveur.",
+        ],
+      },
     ],
   },
   { num: 4, title: 'Gestion et autorité staff' },
