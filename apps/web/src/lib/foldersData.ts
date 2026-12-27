@@ -594,7 +594,60 @@ const FORMATIONS_SM: Fiche[] = [
     ],
   },
   { num: 12, title: 'Nation', subtitle: 'Plus tard.' },
-  { num: 13, title: 'World Edit' },
+  {
+    num: 13,
+    title: 'World Edit',
+    subtitle: "L'outil d'édition de terrain en masse, et comment y accéder.",
+    sections: [
+      {
+        heading: 'À quoi sert WorldEdit',
+        paragraphs: [
+          "WorldEdit permet de modifier le terrain en masse, poser, remplacer ou supprimer des milliers de blocs en une seule commande. C'est l'outil des gros chantiers et de la construction rapide.",
+        ],
+      },
+      {
+        heading: 'Ton accès',
+        paragraphs: [
+          "Ton accès à WorldEdit n'est valable que si un administrateur te l'accorde. Tant qu'il ne t'a pas donné la permission, aucune commande ne fonctionne. Si tu en as besoin, tu dois donc la demander à un admin.",
+          'Une fois la permission accordée, tu as accès à tout WorldEdit.',
+        ],
+      },
+      {
+        heading: 'La sélection',
+        paragraphs: [
+          "Tu travailles toujours sur une région que tu délimites d'abord.",
+        ],
+        bullets: [
+          '//wand te donne la baguette, une hache en bois.',
+          'Clic gauche sur un bloc pose le point 1.',
+          'Clic droit sur un bloc pose le point 2.',
+          '//pos1 et //pos2 définissent les points à ta position, sans la baguette.',
+        ],
+      },
+      {
+        heading: 'Les commandes de base',
+        bullets: [
+          '//set bloc remplit toute la sélection avec un bloc.',
+          '//replace bloc1 bloc2 remplace un bloc par un autre dans la sélection.',
+          '//walls bloc ne crée que les murs de la sélection.',
+          '//copy puis //paste pour copier puis coller une construction.',
+          '//sphere bloc rayon et //cyl bloc rayon hauteur pour des formes.',
+        ],
+      },
+      {
+        heading: "En cas d'erreur",
+        paragraphs: [
+          '//undo annule ta dernière action, //redo la refait. Utilise //undo dès que tu te trompes.',
+        ],
+      },
+      {
+        heading: 'À utiliser avec prudence',
+        paragraphs: [
+          "WorldEdit est très puissant, une seule commande peut toucher énormément de blocs. Vérifie toujours ta sélection avant de lancer une commande, et reste dans le cadre de ce qu'on t'a demandé.",
+        ],
+      },
+    ],
+  },
   { num: 14, title: 'Assemblée', subtitle: 'Plus tard.' },
   {
     num: 15,
