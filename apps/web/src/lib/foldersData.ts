@@ -476,7 +476,7 @@ const FORMATIONS_SM: Fiche[] = [
       {
         heading: "Obtenir l'EmeriaBaton",
         bullets: [
-          "/signbaton, ou son alias /emeriabaton, te donne l'EmeriaBaton, un bâton de blaze nommé EmeriaBaton.",
+          "/signbaton te donne l'EmeriaBaton, un bâton de blaze nommé EmeriaBaton.",
           "Clic droit avec le bâton sur un panneau, l'interface de configuration s'ouvre et le panneau est sélectionné.",
         ],
       },
