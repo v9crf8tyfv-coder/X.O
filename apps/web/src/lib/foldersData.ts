@@ -390,7 +390,73 @@ const FORMATIONS_SM: Fiche[] = [
       },
     ],
   },
-  { num: 8, title: 'Ezone' },
+  {
+    num: 8,
+    title: 'Ezone',
+    subtitle: 'Délimiter une zone en jeu pour y déclencher des commandes ou capturer un décor, dans le style WorldEdit.',
+    sections: [
+      {
+        heading: 'À quoi sert une Ezone',
+        paragraphs: [
+          "Une Ezone, c'est une zone que tu délimites en jeu, un peu comme avec WorldEdit. Elle sert à deux choses, déclencher des commandes sur tout ce qui s'y trouve, ou capturer un décor pour le reconstruire ou le vider à volonté.",
+        ],
+      },
+      {
+        heading: 'Sélectionner la zone',
+        paragraphs: [
+          "Tu commences toujours par délimiter la zone avec l'outil de sélection.",
+        ],
+        bullets: [
+          "/eZone te donne l'outil, une pelle en bois nommée Sélecteur de zone.",
+          'Clic gauche sur un bloc pose le point 1.',
+          'Clic droit sur un bloc pose le point 2.',
+          "Le contour s'affiche en particules, et la taille en blocs te l'indique.",
+          '/esel annule la sélection en cours.',
+        ],
+      },
+      {
+        heading: 'Zone commande',
+        paragraphs: [
+          'Une zone commande exécute une ou plusieurs commandes sur la zone.',
+        ],
+        bullets: [
+          '/eZone nom commande la_commande enregistre une commande sur la zone sélectionnée. Tu peux en ajouter plusieurs.',
+          '/eZone nom déclenche la zone, toutes ses commandes se lancent.',
+          '/eZone nom clear vide les commandes de la zone.',
+        ],
+      },
+      {
+        heading: 'Les sélecteurs sont limités à la zone',
+        paragraphs: [
+          'Dans ces commandes, les sélecteurs @a, @e, @p et @r sont automatiquement restreints au volume de la zone. Par exemple, tp @e dans une zone ne déplace que ce qui se trouve dedans.',
+        ],
+      },
+      {
+        heading: 'Zone constru',
+        paragraphs: [
+          "Une zone constru capture un décor, les blocs, les panneaux et les PNJ, pour le reconstruire ou le vider quand tu veux. Pratique pour un event rejouable.",
+        ],
+        bullets: [
+          "/eZone nom constru capture la sélection, jusqu'à deux millions de blocs.",
+          '/eZone nom reconstruit le décor capturé.',
+          '/eZone nom reset vide la zone, tout passe en air.',
+        ],
+      },
+      {
+        heading: 'Infos et suppression',
+        bullets: [
+          '/eZone nom info affiche le type de la zone, son créateur et son contenu.',
+          '/erZone nom supprime totalement la zone.',
+        ],
+      },
+      {
+        heading: 'Depuis un panneau',
+        paragraphs: [
+          "Une zone peut aussi se déclencher depuis un panneau à commande, puisque la commande tourne alors en console avec les droits nécessaires. Pratique pour qu'un décor se reconstruise ou qu'un effet se lance d'un simple clic sur une pancarte.",
+        ],
+      },
+    ],
+  },
   { num: 9, title: 'Sign ainsi que SignBaton' },
   { num: 10, title: 'Banques' },
   { num: 11, title: 'Nation' },
