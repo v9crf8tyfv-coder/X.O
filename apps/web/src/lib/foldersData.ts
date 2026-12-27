@@ -222,7 +222,65 @@ const FORMATIONS_SM: Fiche[] = [
       },
     ],
   },
-  { num: 5, title: 'Gestion staff et organisation' },
+  {
+    num: 5,
+    title: 'Gestion staff',
+    subtitle: 'Comment surveiller le staff, réagir aux incidents, et le cadre des convocations.',
+    sections: [
+      {
+        heading: 'Surveiller le staff',
+        paragraphs: [
+          "Ton rôle, c'est de veiller à ce que tout se passe bien au sein du staff et de réagir quand c'est nécessaire. Pour ça, plusieurs outils sont à ta disposition.",
+        ],
+        bullets: [
+          'La surveillance staff sur le Discord de staff, pour suivre les commandes et les actions utilisées.',
+          'En jeu, la commande /emerialogs, pour surveiller directement les actions du staff.',
+          'Sur le XO Panel, la section Suivi Staff, pour voir les temps de jeu, les demandes terminées sur les tickets, et plus encore.',
+          "L'ensemble de tes outils, pour observer la façon dont le staff se comporte et se parle.",
+        ],
+      },
+      {
+        heading: 'Surveiller fait partie de ton rôle',
+        paragraphs: [
+          "Surveiller n'est pas de l'espionnage, c'est de la gestion, et cela fait pleinement partie de ton rôle.",
+        ],
+      },
+      {
+        heading: 'Ce que tu ne décides pas',
+        paragraphs: [
+          "Tu surveilles et tu signales, mais toute décision finale revient à un administrateur. Un rank, un derank, un blâme ou un warn ne sont jamais de ton ressort.",
+          "Si tu constates un problème, tu le signales à un administrateur, qui décidera de la suite.",
+        ],
+      },
+      {
+        heading: 'À quoi sert cette surveillance',
+        paragraphs: [
+          "Tout ce que tu observes sert aussi à la réunion OP, lors du récapitulatif de l'ensemble du staff. Cela te donne, à toi aussi, une vraie vision de ce qui se passe.",
+        ],
+      },
+      {
+        heading: 'Gérer les incidents en jeu',
+        paragraphs: [
+          "En jeu, toutes les règles du staff, comme toutes les règles de base des joueurs, s'appliquent aussi au staff. Tu dois donc gérer les incidents quand ils arrivent.",
+          "Exemple concret, un staff lâche une insulte dans le chat. Tu peux faire /videchat, puis déplacer le membre dans un salon Discord pour le recadrer s'il est en vocal. S'il n'y est pas, tu lui demandes de venir, ou tu le convoques. Et dans tous les cas, tu préviens un administrateur.",
+          "Ce n'est qu'un exemple parmi beaucoup d'autres, le principe reste le même, tu interviens, tu recadres, et tu fais remonter.",
+        ],
+      },
+      {
+        heading: 'Convoquer un staff',
+        paragraphs: [
+          "Tu peux convoquer les staffs que tu veux, mais toujours pour une vraie raison. Tu n'as pas besoin de l'accord d'un administrateur pour convoquer quelqu'un.",
+          "Si tu convoques, c'est qu'il y a une raison derrière. On ne viendra pas te la demander, mais si un OP te demande de justifier, tu dois pouvoir le faire, sous peine de warn et de blâme.",
+        ],
+      },
+      {
+        heading: "Pas d'acharnement",
+        paragraphs: [
+          "L'acharnement sur un staff précis se remarque tout de suite, et il entraîne directement un derank.",
+        ],
+      },
+    ],
+  },
   { num: 6, title: 'Tag' },
   { num: 7, title: 'Ezone' },
   { num: 8, title: 'Sign ainsi que SignBaton' },
