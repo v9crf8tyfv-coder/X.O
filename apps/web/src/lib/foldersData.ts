@@ -289,6 +289,32 @@ const FORMATIONS_SM: Fiche[] = [
   },
   {
     num: 6,
+    title: 'Point Staff',
+    subtitle: 'Le rendez-vous mensuel avec chaque staff non OP, pour faire le point en confiance.',
+    sections: [
+      {
+        heading: 'Le principe',
+        paragraphs: [
+          "Chaque mois, les opérateurs se répartissent les staffs non OP, et chacun fait le point staff avec les siens. C'est un échange individuel pour prendre des nouvelles et voir comment le staff se sent.",
+        ],
+      },
+      {
+        heading: "L'état d'esprit",
+        paragraphs: [
+          "Pendant ce point, tu ne mets surtout pas le staff mal à l'aise. Tu le rassures, tu le mets bien, le but est qu'il s'ouvre et qu'il ait confiance en toi.",
+          "Tu réponds à ses questions avec sincérité, sauf sur les sujets auxquels il n'a pas accès.",
+        ],
+      },
+      {
+        heading: 'Le rapport',
+        paragraphs: [
+          "Une DA des points staffs est disponible dans le salon Rapport Point Staff. Tu t'en sers pour ton compte rendu après chaque point.",
+        ],
+      },
+    ],
+  },
+  {
+    num: 7,
     title: 'Commandes Vanilla',
     subtitle: "Les formats de base de Minecraft à connaître avant d'utiliser les commandes.",
     sections: [
@@ -352,7 +378,7 @@ const FORMATIONS_SM: Fiche[] = [
     ],
   },
   {
-    num: 7,
+    num: 8,
     title: 'Tag',
     subtitle: "Ce que sont les tags, et comment t'en servir dans les commandes.",
     sections: [
@@ -391,7 +417,7 @@ const FORMATIONS_SM: Fiche[] = [
     ],
   },
   {
-    num: 8,
+    num: 9,
     title: 'Ezone',
     subtitle: 'Délimiter une zone en jeu pour y déclencher des commandes ou capturer un décor, dans le style WorldEdit.',
     sections: [
@@ -463,7 +489,7 @@ const FORMATIONS_SM: Fiche[] = [
     ],
   },
   {
-    num: 9,
+    num: 10,
     title: 'SignBaton',
     subtitle: "Créer des panneaux à commande que n'importe quel joueur peut cliquer, avec l'EmeriaBaton.",
     sections: [
@@ -523,7 +549,7 @@ const FORMATIONS_SM: Fiche[] = [
     ],
   },
   {
-    num: 10,
+    num: 11,
     title: 'Bank',
     subtitle: "Les banques d'Emeria, la banque serveur et les cagnottes d'event, et leurs commandes.",
     sections: [
@@ -566,11 +592,11 @@ const FORMATIONS_SM: Fiche[] = [
       },
     ],
   },
-  { num: 11, title: 'Nation', subtitle: 'Plus tard.' },
-  { num: 12, title: 'World Edit' },
-  { num: 13, title: 'Assemblée', subtitle: 'Plus tard.' },
+  { num: 12, title: 'Nation', subtitle: 'Plus tard.' },
+  { num: 13, title: 'World Edit' },
+  { num: 14, title: 'Assemblée', subtitle: 'Plus tard.' },
   {
-    num: 14,
+    num: 15,
     title: 'Item personnalisés',
     subtitle: 'Créer des items uniques depuis le panel X.O, livrés en jeu au joueur.',
     sections: [
@@ -606,7 +632,33 @@ const FORMATIONS_SM: Fiche[] = [
       },
     ],
   },
-  { num: 15, title: 'Prise d\u2019initiative, questionnaires et Google Docs' },
+  {
+    num: 16,
+    title: 'Réunion OP',
+    subtitle: "Le rendez-vous des opérateurs, où se décide la vie d'Emeria.",
+    sections: [
+      {
+        heading: 'Le tour des staffs',
+        paragraphs: [
+          "En réunion OP, on fait le tour de tous les staffs, ce qui va bien, ce qui va mal, les chances de rank, et tout le reste.",
+        ],
+      },
+      {
+        heading: "L'organisation",
+        paragraphs: [
+          "On y dispatche les équipes et les tâches, qui gère quoi, quel pôle, quel build, ce qu'il faut améliorer sur un pôle ou non.",
+        ],
+      },
+      {
+        heading: 'Les décisions',
+        paragraphs: [
+          "On parle de tout Emeria, sans contrainte, entre OP. On y prend les décisions pour le futur, et on étudie les suggestions, qu'elles viennent des points staffs ou non.",
+          "En bref, on y parle de tout.",
+        ],
+      },
+    ],
+  },
+  { num: 17, title: 'Prise d\u2019initiative, questionnaires et Google Docs' },
 ];
 
 /** Arborescence par grade. Une entrée par grade qui a du contenu. */
