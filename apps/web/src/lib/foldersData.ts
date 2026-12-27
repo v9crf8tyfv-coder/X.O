@@ -287,7 +287,64 @@ const FORMATIONS_SM: Fiche[] = [
       },
     ],
   },
-  { num: 6, title: 'Commandes Vanilla' },
+  {
+    num: 6,
+    title: 'Commandes Vanilla',
+    subtitle: "Les formats de base de Minecraft à connaître avant d'utiliser les commandes.",
+    sections: [
+      {
+        heading: 'Avant de commencer',
+        paragraphs: [
+          "Avant d'utiliser les commandes, tu dois connaître certains formats de base de Minecraft. Toutes les commandes Vanilla te sont accessibles, et pour t'en servir correctement, il faut comprendre comment viser la bonne cible.",
+        ],
+      },
+      {
+        heading: 'Les sélecteurs',
+        paragraphs: [
+          "Pour choisir qui sera visé par une commande, comment et où, on utilise des sélecteurs, reconnaissables à leur arobase.",
+        ],
+        bullets: [
+          '@a vise tous les joueurs, sans exception.',
+          "@e vise toutes les entités, c'est à dire tout ce qui n'est pas un joueur.",
+          "@n vise l'entité la plus proche.",
+          '@p vise le joueur le plus proche.',
+          '@r vise un joueur au hasard.',
+          "@s vise l'entité qui exécute la commande, c'est à dire toi même.",
+          'Tu peux aussi viser directement le pseudo de la personne.',
+        ],
+      },
+      {
+        heading: 'Une base à maîtriser',
+        paragraphs: [
+          "Ces sélecteurs sont essentiels dans n'importe quelle commande, pour les tags comme pour tout le reste. C'est une base que tu dois connaître.",
+        ],
+      },
+      {
+        heading: 'Affiner avec les crochets',
+        paragraphs: [
+          "Après un sélecteur, tu peux ajouter un crochet. À l'intérieur, tu peux préciser beaucoup de choses, un avancement, une distance, et bien d'autres critères. Cela sert à cibler encore plus précisément les cibles choisies.",
+          'Un point important, chaque critère est toujours suivi du signe égal.',
+        ],
+      },
+      {
+        heading: 'Exemple avec les tags',
+        paragraphs: [
+          "Prenons l'exemple des tags.",
+        ],
+        bullets: [
+          '@a vise tout le monde.',
+          '@a[tag=lenom] vise toutes les personnes qui possèdent ce tag. Tu écris tag, le signe égal, le nom du tag, puis tu refermes le crochet.',
+          "@s[tag=lenom] vise l'entité qui exécute la commande, mais seulement si elle possède ce tag. C'est une précision en plus.",
+        ],
+      },
+      {
+        heading: 'Un principe qui sert partout',
+        paragraphs: [
+          "Ce principe vaut pour énormément d'autres usages, pas seulement les tags. Dès que tu veux cibler précisément, tu reviens aux sélecteurs et aux crochets.",
+        ],
+      },
+    ],
+  },
   { num: 7, title: 'Tag' },
   { num: 8, title: 'Ezone' },
   { num: 9, title: 'Sign ainsi que SignBaton' },
