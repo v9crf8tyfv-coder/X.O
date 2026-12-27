@@ -351,7 +351,45 @@ const FORMATIONS_SM: Fiche[] = [
       },
     ],
   },
-  { num: 7, title: 'Tag' },
+  {
+    num: 7,
+    title: 'Tag',
+    subtitle: "Ce que sont les tags, et comment t'en servir dans les commandes.",
+    sections: [
+      {
+        heading: 'À quoi servent les tags',
+        paragraphs: [
+          "Les tags permettent de créer plusieurs équipes, dans un event ou ailleurs. Ce sont des marques invisibles posées sur les joueurs, qui servent à les départager et à les répartir dans une équipe.",
+        ],
+      },
+      {
+        heading: 'Gérer les tags',
+        bullets: [
+          "Voir les tags d'un joueur : /tag pseudo list",
+          'Créer un tag : /tag ton_pseudo add nom_du_tag',
+          'Supprimer un tag pour tout le monde : /tag @a remove nom_du_tag',
+          'Supprimer un tag pour une personne précise : /tag pseudo remove nom_du_tag',
+        ],
+      },
+      {
+        heading: 'Utiliser les tags dans les commandes',
+        paragraphs: [
+          "Les tags s'utilisent dans les commandes grâce aux sélecteurs. Prends l'exemple de deux équipes, les Rouge et les Bleu.",
+        ],
+        bullets: [
+          "/tp @a[tag=Rouge] 0 60 0 téléporte tous les membres de l'équipe rouge en 0 60 0.",
+          "/tp @a[tag=Bleu] 1 1 1 téléporte toute l'équipe bleue en 1 1 1.",
+        ],
+      },
+      {
+        heading: 'Ça marche avec tout',
+        paragraphs: [
+          "Ça ne se limite pas au tp, ça fonctionne avec toutes les commandes, le give par exemple.",
+          "Toutes les commandes peuvent être appliquées avec les tags, tu peux donc contrôler exactement ce que tu veux, comme tu veux. Le schéma général : /commande @selecteur[tag=nom_du_tag] puis les arguments.",
+        ],
+      },
+    ],
+  },
   { num: 8, title: 'Ezone' },
   { num: 9, title: 'Sign ainsi que SignBaton' },
   { num: 10, title: 'Banques' },
