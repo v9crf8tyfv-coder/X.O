@@ -566,10 +566,46 @@ const FORMATIONS_SM: Fiche[] = [
       },
     ],
   },
-  { num: 11, title: 'Nation' },
+  { num: 11, title: 'Nation', subtitle: 'Plus tard.' },
   { num: 12, title: 'World Edit' },
-  { num: 13, title: 'Assemblée' },
-  { num: 14, title: 'Item personnalisés' },
+  { num: 13, title: 'Assemblée', subtitle: 'Plus tard.' },
+  {
+    num: 14,
+    title: 'Item personnalisés',
+    subtitle: 'Créer des items uniques depuis le panel X.O, livrés en jeu au joueur.',
+    sections: [
+      {
+        heading: 'Où ça se passe',
+        paragraphs: [
+          "Les items personnalisés ne se créent pas en jeu avec une commande, mais depuis le panel X.O, dans la section dédiée. Tu construis l'item, tu choisis qui le reçoit, et le reste est automatique.",
+        ],
+      },
+      {
+        heading: 'Ce que tu peux configurer',
+        bullets: [
+          "La base, n'importe quel item du jeu, modés compris, ou un dessin pixel personnalisé.",
+          'Le nom, coloré, avec des codes couleur et les badges de grade.',
+          'La description, les lignes de lore que tu veux.',
+          "Les enchantements, à n'importe quel niveau, même très élevé.",
+          'La rareté, affichée avec un badge visuel.',
+          'Une tête de joueur, avec le skin du pseudo choisi.',
+          'La brillance collector, un effet de glint même sans enchantement.',
+        ],
+      },
+      {
+        heading: 'La livraison',
+        paragraphs: [
+          "Tu indiques le pseudo du joueur visé. Dès qu'il est en ligne, l'item lui est donné automatiquement, avec un message qui le prévient. Tu n'as aucune commande à taper en jeu.",
+        ],
+      },
+      {
+        heading: 'À retenir',
+        paragraphs: [
+          "Tout se fait proprement depuis le panel, et l'item arrive tout seul au joueur. Pense bien à viser le bon pseudo.",
+        ],
+      },
+    ],
+  },
   { num: 15, title: 'Prise d\u2019initiative, questionnaires et Google Docs' },
 ];
 
