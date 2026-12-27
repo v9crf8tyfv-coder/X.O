@@ -712,7 +712,31 @@ const FORMATIONS_SM: Fiche[] = [
       },
     ],
   },
-  { num: 17, title: 'Prise d\u2019initiative, questionnaires et Google Docs' },
+  {
+    num: 17,
+    title: 'Prise d\u2019initiative, questionnaires et Google Docs',
+    subtitle: 'Prendre des initiatives, créer les outils dont tu as besoin, porter des projets.',
+    sections: [
+      {
+        heading: 'Prends des initiatives',
+        paragraphs: [
+          "Tu peux, et tu dois, prendre des initiatives dans tout ton travail. On attend de toi que tu sois force de proposition, pas seulement que tu exécutes.",
+        ],
+      },
+      {
+        heading: 'Crée les outils dont tu as besoin',
+        paragraphs: [
+          "Si un event a besoin d'un document, d'un Google Doc, d'un questionnaire ou de n'importe quoi d'autre, tu peux totalement le faire. Tu n'as pas à attendre qu'on te le demande.",
+        ],
+      },
+      {
+        heading: 'Les projets communautaires',
+        paragraphs: [
+          "Les projets communautaires sont d'actualité. Si tu as une idée pour la communauté, lance-toi, propose, construis.",
+        ],
+      },
+    ],
+  },
 ];
 
 /** Arborescence par grade. Une entrée par grade qui a du contenu. */
