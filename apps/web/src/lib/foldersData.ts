@@ -19,11 +19,17 @@ export interface Fiche {
   sections?: FicheSection[]; // vide = contenu à venir
 }
 
+export interface FolderLink {
+  title: string;
+  url: string;
+}
+
 export interface Folder {
   id: string;
   name: string;
   folders?: Folder[];
   fiches?: Fiche[];
+  links?: FolderLink[];
 }
 
 /**
@@ -152,6 +158,25 @@ const FORMATIONS_SM: Fiche[] = [
   },
   {
     num: 3,
+    title: 'Formation au Rank d\u2019un Staff',
+    subtitle: "Ce que tu fais une fois qu'un staff vient d'être rank.",
+    sections: [
+      {
+        heading: 'Après le rank',
+        paragraphs: [
+          "Une fois que le staff a été rank, tu n'as qu'une chose à faire, suivre les explications du rôle correspondant à son grade.",
+        ],
+      },
+      {
+        heading: 'Où les trouver',
+        paragraphs: [
+          "Les Explication Du Rôles au Rank sont rangées dans la catégorie Explication Du Rôles au Rank, à côté de Formation SM. Tu y cliques sur le document du grade concerné et tu le suis.",
+        ],
+      },
+    ],
+  },
+  {
+    num: 4,
     title: 'Utilitaires et outils à disposition',
     subtitle: "Les outils qu'Emeria met à ta disposition, et la règle simple pour t'en servir.",
     sections: [
@@ -188,7 +213,7 @@ const FORMATIONS_SM: Fiche[] = [
     ],
   },
   {
-    num: 4,
+    num: 5,
     title: 'Autorité staff',
     subtitle: "Ton devoir d'intervenir quand un staff commet une erreur, et sur qui s'exerce ton autorité.",
     sections: [
@@ -223,7 +248,7 @@ const FORMATIONS_SM: Fiche[] = [
     ],
   },
   {
-    num: 5,
+    num: 6,
     title: 'Gestion staff',
     subtitle: 'Comment surveiller le staff, réagir aux incidents, et le cadre des convocations.',
     sections: [
@@ -288,7 +313,7 @@ const FORMATIONS_SM: Fiche[] = [
     ],
   },
   {
-    num: 6,
+    num: 7,
     title: 'Point Staff',
     subtitle: 'Le rendez-vous mensuel avec chaque staff non OP, pour faire le point en confiance.',
     sections: [
@@ -315,7 +340,7 @@ const FORMATIONS_SM: Fiche[] = [
     ],
   },
   {
-    num: 7,
+    num: 8,
     title: 'Commandes Vanilla',
     subtitle: "Les formats de base de Minecraft à connaître avant d'utiliser les commandes.",
     sections: [
@@ -379,7 +404,7 @@ const FORMATIONS_SM: Fiche[] = [
     ],
   },
   {
-    num: 8,
+    num: 9,
     title: 'Tag',
     subtitle: "Ce que sont les tags, et comment t'en servir dans les commandes.",
     sections: [
@@ -418,7 +443,7 @@ const FORMATIONS_SM: Fiche[] = [
     ],
   },
   {
-    num: 9,
+    num: 10,
     title: 'Ezone',
     subtitle: 'Délimiter une zone en jeu pour y déclencher des commandes ou capturer un décor, dans le style WorldEdit.',
     sections: [
@@ -490,7 +515,7 @@ const FORMATIONS_SM: Fiche[] = [
     ],
   },
   {
-    num: 10,
+    num: 11,
     title: 'SignBaton',
     subtitle: "Créer des panneaux à commande que n'importe quel joueur peut cliquer, avec l'EmeriaBaton.",
     sections: [
@@ -550,7 +575,7 @@ const FORMATIONS_SM: Fiche[] = [
     ],
   },
   {
-    num: 11,
+    num: 12,
     title: 'Bank',
     subtitle: "Les banques d'Emeria, la banque serveur et les cagnottes d'event, et leurs commandes.",
     sections: [
@@ -593,9 +618,9 @@ const FORMATIONS_SM: Fiche[] = [
       },
     ],
   },
-  { num: 12, title: 'Nation', subtitle: 'Plus tard.' },
+  { num: 13, title: 'Nation', subtitle: 'Plus tard.' },
   {
-    num: 13,
+    num: 14,
     title: 'World Edit',
     subtitle: "L'outil d'édition de terrain en masse, et comment y accéder.",
     sections: [
@@ -648,9 +673,9 @@ const FORMATIONS_SM: Fiche[] = [
       },
     ],
   },
-  { num: 14, title: 'Assemblée', subtitle: 'Plus tard.' },
+  { num: 15, title: 'Assemblée', subtitle: 'Plus tard.' },
   {
-    num: 15,
+    num: 16,
     title: 'Item personnalisés',
     subtitle: 'Créer des items uniques depuis le panel X.O, livrés en jeu au joueur.',
     sections: [
@@ -687,7 +712,7 @@ const FORMATIONS_SM: Fiche[] = [
     ],
   },
   {
-    num: 16,
+    num: 17,
     title: 'Réunion OP',
     subtitle: "Le rendez-vous des opérateurs, où se décide la vie d'Emeria.",
     sections: [
@@ -713,7 +738,7 @@ const FORMATIONS_SM: Fiche[] = [
     ],
   },
   {
-    num: 17,
+    num: 18,
     title: 'Prise d\u2019initiative, questionnaires et Google Docs',
     subtitle: 'Prendre des initiatives, créer les outils dont tu as besoin, porter des projets.',
     sections: [
@@ -741,5 +766,17 @@ const FORMATIONS_SM: Fiche[] = [
 
 /** Arborescence par grade. Une entrée par grade qui a du contenu. */
 export const CATEGORY_FOLDERS: Record<string, Folder[]> = {
-  supermodo: [{ id: 'formations', name: 'Formation SM', fiches: FORMATIONS_SM }],
+  supermodo: [
+    { id: 'formations', name: 'Formation SM', fiches: FORMATIONS_SM },
+    {
+      id: 'explication-rank',
+      name: 'Explication Du Rôles au Rank',
+      links: [
+        { title: 'Rôle au Rank MODO', url: 'https://docs.google.com/document/d/1AmRZADlHLo136nhcVmkUCY9gOtfXB38DKDKhxE83EuU/edit' },
+        { title: 'Rôle au Rank BUILDEUR', url: 'https://docs.google.com/document/d/1tQjBnRO9QFYdnpeK-AD39DDsfIBqDLIVDwv62fHayEU/edit' },
+        { title: 'Rôle au Rank BETA TESTEUR', url: 'https://docs.google.com/document/d/1AxjOTRNIp8NuyflfCUYdZrWFFgGW68FVtP15YtksC5c/edit' },
+        { title: 'Charte Staff', url: 'https://drive.google.com/file/d/1ebk9xHkAGotgzYBVPSFm6_uGYDeRjzuK/view' },
+      ],
+    },
+  ],
 };

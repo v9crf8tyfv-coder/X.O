@@ -39,6 +39,18 @@ function FolderGlyph({ color }: { color: string }) {
   );
 }
 
+function LinkGlyph({ color }: { color: string }) {
+  return (
+    <svg className="fold-glyph" viewBox="0 0 48 40" aria-hidden="true">
+      <rect x="12" y="4" width="24" height="32" rx="3" fill={color} opacity="0.18" />
+      <rect x="12" y="4" width="24" height="7" rx="3" fill={color} opacity="0.9" />
+      <rect x="17" y="17" width="14" height="2.5" rx="1.25" fill={color} opacity="0.75" />
+      <rect x="17" y="23" width="14" height="2.5" rx="1.25" fill={color} opacity="0.75" />
+      <rect x="17" y="29" width="9" height="2.5" rx="1.25" fill={color} opacity="0.75" />
+    </svg>
+  );
+}
+
 /** La feuille A4 ouverte en grand. */
 function FicheSheet({ fiche, category, folder }: { fiche: Fiche; category: string; folder: string }) {
   const empty = !fiche.sections || fiche.sections.length === 0;
@@ -110,6 +122,7 @@ export default function LiensSection({ myGrade }: { myGrade: string }) {
       : CATEGORY_FOLDERS[grade] ?? []
     : [];
   const currentFiches: Fiche[] = path.length ? path[path.length - 1].fiches ?? [] : [];
+  const currentLinks = path.length ? path[path.length - 1].links ?? [] : [];
 
   const crumbs: Crumb[] = [{ name: 'Dossiers' }];
   if (grade) crumbs.push({ name: gradeLabel });
@@ -220,7 +233,25 @@ export default function LiensSection({ myGrade }: { myGrade: string }) {
             </div>
           )}
 
-          {currentFolders.length === 0 && currentFiches.length === 0 && (
+          {currentLinks.length > 0 && (
+            <div className="fold-grid">
+              {currentLinks.map((l, i) => (
+                <a
+                  key={i}
+                  className="fold-tile"
+                  href={l.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ textDecoration: 'none' }}
+                >
+                  <LinkGlyph color={`#${getGrade(grade).color}`} />
+                  <span className="fold-label">{l.title}</span>
+                </a>
+              ))}
+            </div>
+          )}
+
+          {currentFolders.length === 0 && currentFiches.length === 0 && currentLinks.length === 0 && (
             <p className="site-sub">Dossier vide pour le moment.</p>
           )}
         </>
