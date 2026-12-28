@@ -230,13 +230,20 @@ export default function LiensSection({ myGrade }: { myGrade: string }) {
   const [form, setForm] = useState<FormState | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [loadErr, setLoadErr] = useState('');
 
   async function reload() {
     try {
-      const r = await fetch('/api/panel-items');
-      if (r.ok) setRows(await r.json());
+      const r = await fetch('/api/panel-items', { cache: 'no-store' });
+      if (r.ok) {
+        setRows(await r.json());
+        setLoadErr('');
+      } else {
+        const j = await r.json().catch(() => ({}));
+        setLoadErr(j.error || 'Chargement du contenu impossible, code ' + r.status + '.');
+      }
     } catch {
-      /* silencieux */
+      setLoadErr('Chargement du contenu impossible, vérifie ta connexion.');
     }
   }
   useEffect(() => {
@@ -484,6 +491,8 @@ export default function LiensSection({ myGrade }: { myGrade: string }) {
       {/* Dans un grade / un dossier */}
       {grade && (
         <>
+          {loadErr && <p className="fold-err" style={{ marginBottom: 12 }}>{loadErr}</p>}
+
           {/* Barre d'ajout (Super-Modo et +) */}
           {canEditHere && !form && (
             <div className="fold-tools">

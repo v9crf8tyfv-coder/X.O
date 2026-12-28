@@ -11,6 +11,7 @@ import { viewLevelFor } from '@/lib/foldersData';
 import { igSurveil } from '@/lib/igSurveil';
 
 export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
 
 const KINDS = new Set(['folder', 'link', 'image', 'text']);
 
