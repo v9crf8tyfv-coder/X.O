@@ -170,7 +170,7 @@ const FORMATIONS_SM: Fiche[] = [
       {
         heading: 'Où les trouver',
         paragraphs: [
-          "Les Explication Du Rôles au Rank sont rangées dans la catégorie Explication Du Rôles au Rank, à côté de Formation SM. Tu y cliques sur le document du grade concerné et tu le suis.",
+          "Les Explication Du Rôles au Rank sont rangées dans la catégorie Explication Du Rôles au Rank. Tu y cliques sur le document du grade concerné et tu le suis.",
         ],
       },
     ],
