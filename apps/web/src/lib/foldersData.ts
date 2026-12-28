@@ -24,12 +24,23 @@ export interface FolderLink {
   url: string;
 }
 
+/** Contenu libre ajouté depuis le panel (en base). */
+export interface ContentItem {
+  id?: number; // présent => vient de la base (modifiable / supprimable)
+  kind: 'link' | 'image' | 'text';
+  title: string;
+  url?: string;
+  body?: string;
+}
+
 export interface Folder {
   id: string;
   name: string;
+  dbId?: number; // présent => dossier ajouté depuis le panel (modifiable / supprimable)
   folders?: Folder[];
   fiches?: Fiche[];
   links?: FolderLink[];
+  items?: ContentItem[];
 }
 
 /**

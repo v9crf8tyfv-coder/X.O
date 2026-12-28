@@ -629,6 +629,93 @@ html, body {
 }
 .fold-tile-wrap:hover .fold-del, .fold-item:hover .fold-del { opacity: 1; }
 .fold-del:hover { color: #dc2626; border-color: #dc2626; }
+.fold-edit {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  font-size: 0.68rem;
+  padding: 2px 7px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--muted);
+  border-radius: 8px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.fold-tile-wrap:hover .fold-edit { opacity: 1; }
+.fold-edit:hover { color: var(--accent-2); border-color: var(--accent-2); }
+.fold-thumb {
+  width: 52px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+/* Barre d'outils + formulaire d'ajout (compact) */
+.fold-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.fold-addbtn {
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 7px 13px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.1s ease, color 0.1s ease;
+}
+.fold-addbtn:hover { border-color: var(--accent-2); color: var(--accent-2); }
+.fold-addbtn:disabled { opacity: 0.5; cursor: default; }
+.fold-cancelbtn {
+  font-size: 0.82rem;
+  padding: 7px 13px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.fold-cancelbtn:hover { color: var(--text); }
+.fold-form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-width: 460px;
+  padding: 14px;
+  margin-bottom: 16px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+.fold-form-title { font-size: 0.9rem; font-weight: 700; color: var(--text); }
+.fold-input,
+.fold-textarea {
+  width: 100%;
+  font-size: 0.86rem;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 10px;
+}
+.fold-textarea { min-height: 120px; resize: vertical; line-height: 1.4; }
+.fold-file { font-size: 0.8rem; color: var(--muted); }
+.fold-form-prev {
+  max-width: 100%;
+  max-height: 160px;
+  object-fit: contain;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+.fold-err { font-size: 0.8rem; color: #dc2626; }
+.fold-form-actions { display: flex; gap: 8px; }
 
 .fold-content { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
 .fold-item {

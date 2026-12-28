@@ -1,12 +1,13 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getGrade } from '@xo/shared';
 import {
   CATEGORY_FOLDERS,
   viewLevelFor,
   type Folder,
   type Fiche,
+  type ContentItem,
 } from '@/lib/foldersData';
 
 // Ordre des cases de premier niveau (grades), du plus haut au plus bas.
@@ -26,6 +27,67 @@ const GRADE_ORDER = [
   'joueur',
 ];
 
+const SUPERMODO_LEVEL = getGrade('supermodo').level;
+const ADMIN_LEVEL = getGrade('admin').level;
+
+type Row = {
+  id: number;
+  grade: string;
+  parent_id: number | null;
+  kind: 'folder' | 'link' | 'image' | 'text';
+  title: string;
+  url: string | null;
+  body: string | null;
+};
+
+/** Transforme les lignes base en dossiers par grade (arbre). */
+function buildDbTree(rows: Row[]): Record<string, Folder[]> {
+  const byParent = new Map<number, Row[]>();
+  const tops: Row[] = [];
+  for (const r of rows) {
+    if (r.parent_id == null) {
+      if (r.kind === 'folder') tops.push(r);
+    } else {
+      const a = byParent.get(r.parent_id) ?? [];
+      a.push(r);
+      byParent.set(r.parent_id, a);
+    }
+  }
+  const toFolder = (it: Row): Folder => {
+    const kids = byParent.get(it.id) ?? [];
+    return {
+      id: 'db-' + it.id,
+      name: it.title,
+      dbId: it.id,
+      folders: kids.filter((k) => k.kind === 'folder').map(toFolder),
+      items: kids
+        .filter((k) => k.kind !== 'folder')
+        .map((k) => ({
+          id: k.id,
+          kind: k.kind as ContentItem['kind'],
+          title: k.title,
+          url: k.url ?? undefined,
+          body: k.body ?? undefined,
+        })),
+    };
+  };
+  const out: Record<string, Folder[]> = {};
+  for (const t of tops) (out[t.grade] ??= []).push(toFolder(t));
+  return out;
+}
+
+function resolveChain(roots: Folder[], ids: string[]): Folder[] {
+  const chain: Folder[] = [];
+  let level = roots;
+  for (const id of ids) {
+    const f = level.find((x) => x.id === id);
+    if (!f) break;
+    chain.push(f);
+    level = f.folders ?? [];
+  }
+  return chain;
+}
+
 function FolderGlyph({ color }: { color: string }) {
   return (
     <svg className="fold-glyph" viewBox="0 0 48 40" aria-hidden="true">
@@ -39,7 +101,7 @@ function FolderGlyph({ color }: { color: string }) {
   );
 }
 
-function LinkGlyph({ color }: { color: string }) {
+function DocGlyph({ color }: { color: string }) {
   return (
     <svg className="fold-glyph" viewBox="0 0 48 40" aria-hidden="true">
       <rect x="12" y="4" width="24" height="32" rx="3" fill={color} opacity="0.18" />
@@ -51,7 +113,27 @@ function LinkGlyph({ color }: { color: string }) {
   );
 }
 
-/** La feuille A4 ouverte en grand. */
+function LinkIconGlyph({ color }: { color: string }) {
+  return (
+    <svg className="fold-glyph" viewBox="0 0 48 40" aria-hidden="true">
+      <rect x="6" y="15" width="24" height="10" rx="5" fill={color} opacity="0.2" />
+      <rect
+        x="18"
+        y="15"
+        width="24"
+        height="10"
+        rx="5"
+        fill="none"
+        stroke={color}
+        strokeWidth="3"
+        opacity="0.9"
+      />
+      <rect x="18" y="18.5" width="12" height="3" rx="1.5" fill={color} opacity="0.9" />
+    </svg>
+  );
+}
+
+/** La feuille A4 ouverte en grand (fiche de formation). */
 function FicheSheet({ fiche, category, folder }: { fiche: Fiche; category: string; folder: string }) {
   const empty = !fiche.sections || fiche.sections.length === 0;
   return (
@@ -87,7 +169,30 @@ function FicheSheet({ fiche, category, folder }: { fiche: Fiche; category: strin
   );
 }
 
-/** Aperçu miniature d'une feuille, dans la case de la formation. */
+/** Feuille blanche pour un contenu texte ajouté depuis le panel. */
+function TextSheet({ item, category }: { item: ContentItem; category: string }) {
+  const paras = (item.body ?? '').split(/\n{2,}/).filter((p) => p.trim().length > 0);
+  return (
+    <div className="fiche-stage">
+      <div className="fiche-sheet">
+        <div className="fiche-top">
+          <span className="fiche-cat">{category}</span>
+        </div>
+        <h1 className="fiche-title">{item.title}</h1>
+        {paras.length === 0 ? (
+          <p className="fiche-empty">Contenu vide.</p>
+        ) : (
+          paras.map((p, i) => (
+            <p className="fiche-p" key={i}>
+              {p}
+            </p>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
 function FichePreview({ fiche }: { fiche: Fiche }) {
   return (
     <div className="fiche-prev" aria-hidden="true">
@@ -101,55 +206,203 @@ function FichePreview({ fiche }: { fiche: Fiche }) {
 }
 
 type Crumb = { name: string };
+type FormState = {
+  mode: 'add' | 'edit';
+  kind: 'folder' | 'link' | 'image' | 'text';
+  parentId: number | null;
+  id?: number;
+  title: string;
+  url: string;
+  body: string;
+};
 
 export default function LiensSection({ myGrade }: { myGrade: string }) {
   const myLevel = getGrade(myGrade).level; // vrai niveau : chaque grade voit le sien et en dessous.
+  const canAdd = myLevel >= SUPERMODO_LEVEL;
+  const canDelete = myLevel >= ADMIN_LEVEL;
 
   const [grade, setGrade] = useState<string | null>(null);
-  const [path, setPath] = useState<Folder[]>([]);
+  const [pathIds, setPathIds] = useState<string[]>([]);
   const [fiche, setFiche] = useState<Fiche | null>(null);
+  const [textView, setTextView] = useState<ContentItem | null>(null);
 
-  // Cases de premier niveau visibles (règle de niveau + overrides par catégorie).
+  const [rows, setRows] = useState<Row[]>([]);
+  const [form, setForm] = useState<FormState | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+
+  async function reload() {
+    try {
+      const r = await fetch('/api/panel-items');
+      if (r.ok) setRows(await r.json());
+    } catch {
+      /* silencieux */
+    }
+  }
+  useEffect(() => {
+    reload();
+  }, []);
+
+  const dbByGrade = useMemo(() => buildDbTree(rows), [rows]);
+
   const gradeCards = useMemo(
     () => GRADE_ORDER.filter((k) => myLevel >= viewLevelFor(k)),
     [myLevel],
   );
 
   const gradeLabel = grade ? getGrade(grade).label : '';
-  const currentFolders: Folder[] = grade
-    ? path.length
-      ? path[path.length - 1].folders ?? []
-      : CATEGORY_FOLDERS[grade] ?? []
+  const rootFolders: Folder[] = grade
+    ? [...(CATEGORY_FOLDERS[grade] ?? []), ...(dbByGrade[grade] ?? [])]
     : [];
-  const currentFiches: Fiche[] = path.length ? path[path.length - 1].fiches ?? [] : [];
-  const currentLinks = path.length ? path[path.length - 1].links ?? [] : [];
+  const chain = resolveChain(rootFolders, pathIds);
+  const currentFolder = chain.length ? chain[chain.length - 1] : null;
+
+  const currentFolders: Folder[] = currentFolder ? currentFolder.folders ?? [] : rootFolders;
+  const currentFiches: Fiche[] = currentFolder?.fiches ?? [];
+  const currentLinks = currentFolder?.links ?? [];
+  const currentItems = currentFolder?.items ?? [];
+  const canEditHere = canAdd && (currentFolder == null || !!currentFolder.dbId);
+  const parentForAdd = currentFolder?.dbId ?? null;
 
   const crumbs: Crumb[] = [{ name: 'Dossiers' }];
   if (grade) crumbs.push({ name: gradeLabel });
-  path.forEach((f) => crumbs.push({ name: f.name }));
+  chain.forEach((f) => crumbs.push({ name: f.name }));
 
   function openGrade(gk: string) {
     setGrade(gk);
-    setPath([]);
+    setPathIds([]);
     setFiche(null);
+    setTextView(null);
+    setForm(null);
   }
   function openFolder(f: Folder) {
-    setPath((p) => [...p, f]);
+    setPathIds((p) => [...p, f.id]);
     setFiche(null);
+    setTextView(null);
+    setForm(null);
   }
   function goCrumb(i: number) {
     setFiche(null);
+    setTextView(null);
+    setForm(null);
     if (i === 0) {
       setGrade(null);
-      setPath([]);
+      setPathIds([]);
     } else {
-      setPath((p) => p.slice(0, i - 1));
+      setPathIds((p) => p.slice(0, i - 1));
     }
   }
 
-  // Vue feuille ouverte.
+  function openAdd(kind: FormState['kind']) {
+    setErr('');
+    setForm({ mode: 'add', kind, parentId: parentForAdd, title: '', url: '', body: '' });
+  }
+  function openEditFolder(f: Folder) {
+    if (!f.dbId) return;
+    setErr('');
+    setForm({ mode: 'edit', kind: 'folder', parentId: null, id: f.dbId, title: f.name, url: '', body: '' });
+  }
+  function openEditItem(it: ContentItem) {
+    if (!it.id) return;
+    setErr('');
+    setForm({
+      mode: 'edit',
+      kind: it.kind,
+      parentId: null,
+      id: it.id,
+      title: it.title,
+      url: it.url ?? '',
+      body: it.body ?? '',
+    });
+  }
+
+  async function uploadImage(file: File) {
+    setErr('');
+    setBusy(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const r = await fetch('/api/upload', { method: 'POST', body: fd });
+      const j = await r.json();
+      if (r.ok) setForm((f) => (f ? { ...f, url: j.url } : f));
+      else setErr(j.error || 'Upload impossible.');
+    } catch {
+      setErr('Upload impossible.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitForm() {
+    if (!form || !grade) return;
+    if (!form.title.trim()) {
+      setErr('Titre requis.');
+      return;
+    }
+    if ((form.kind === 'link' || form.kind === 'image') && !form.url.trim()) {
+      setErr(form.kind === 'image' ? 'Image requise.' : 'Lien requis.');
+      return;
+    }
+    if (form.kind === 'text' && !form.body.trim()) {
+      setErr('Texte requis.');
+      return;
+    }
+    setBusy(true);
+    setErr('');
+    try {
+      let r: Response;
+      if (form.mode === 'add') {
+        r = await fetch('/api/panel-items', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            grade,
+            parentId: form.parentId,
+            kind: form.kind,
+            title: form.title.trim(),
+            url: form.url.trim() || undefined,
+            body: form.body.trim() || undefined,
+          }),
+        });
+      } else {
+        r = await fetch('/api/panel-items', {
+          method: 'PATCH',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            id: form.id,
+            title: form.title.trim(),
+            url: form.kind === 'link' || form.kind === 'image' ? form.url.trim() : undefined,
+            body: form.kind === 'text' ? form.body.trim() : undefined,
+          }),
+        });
+      }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        setErr(j.error || 'Erreur.');
+        return;
+      }
+      setForm(null);
+      await reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function del(id: number) {
+    if (!confirm('Supprimer définitivement ? Le contenu à l\u2019intérieur sera supprimé aussi.')) return;
+    setBusy(true);
+    try {
+      await fetch('/api/panel-items?id=' + id, { method: 'DELETE' });
+      setPathIds((p) => p.filter((x) => x !== 'db-' + id));
+      await reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Vue feuille de formation ouverte.
   if (fiche && grade) {
-    const folderName = path.length ? path[path.length - 1].name : '';
+    const folderName = currentFolder ? currentFolder.name : '';
     return (
       <div className="site-section">
         <div className="fold-crumbs">
@@ -165,6 +418,27 @@ export default function LiensSection({ myGrade }: { myGrade: string }) {
           <span className="fold-here">Formation {fiche.num}</span>
         </div>
         <FicheSheet fiche={fiche} category={gradeLabel} folder={folderName} />
+      </div>
+    );
+  }
+
+  // Vue texte ouverte.
+  if (textView && grade) {
+    return (
+      <div className="site-section">
+        <div className="fold-crumbs">
+          {crumbs.map((c, i) => (
+            <span key={i}>
+              {i > 0 && <span className="fold-sep">/</span>}
+              <button className="fold-crumb" onClick={() => goCrumb(i)}>
+                {c.name}
+              </button>
+            </span>
+          ))}
+          <span className="fold-sep">/</span>
+          <span className="fold-here">{textView.title}</span>
+        </div>
+        <TextSheet item={textView} category={gradeLabel} />
       </div>
     );
   }
@@ -210,17 +484,143 @@ export default function LiensSection({ myGrade }: { myGrade: string }) {
       {/* Dans un grade / un dossier */}
       {grade && (
         <>
-          {currentFolders.length > 0 && (
-            <div className="fold-grid">
-              {currentFolders.map((f) => (
-                <button key={f.id} className="fold-tile" onClick={() => openFolder(f)}>
-                  <FolderGlyph color={`#${getGrade(grade).color}`} />
-                  <span className="fold-label">{f.name}</span>
+          {/* Barre d'ajout (Super-Modo et +) */}
+          {canEditHere && !form && (
+            <div className="fold-tools">
+              {currentFolder == null ? (
+                <button className="fold-addbtn" onClick={() => openAdd('folder')}>
+                  + Catégorie
                 </button>
-              ))}
+              ) : (
+                <>
+                  <button className="fold-addbtn" onClick={() => openAdd('folder')}>
+                    + Sous-dossier
+                  </button>
+                  <button className="fold-addbtn" onClick={() => openAdd('link')}>
+                    + Lien
+                  </button>
+                  <button className="fold-addbtn" onClick={() => openAdd('text')}>
+                    + Texte
+                  </button>
+                  <button className="fold-addbtn" onClick={() => openAdd('image')}>
+                    + Image
+                  </button>
+                </>
+              )}
             </div>
           )}
 
+          {/* Formulaire d'ajout / édition */}
+          {form && (
+            <div className="fold-form">
+              <div className="fold-form-title">
+                {form.mode === 'add' ? 'Ajouter' : 'Modifier'}{' '}
+                {form.kind === 'folder'
+                  ? currentFolder == null && form.mode === 'add'
+                    ? 'une catégorie'
+                    : 'un dossier'
+                  : form.kind === 'link'
+                    ? 'un lien'
+                    : form.kind === 'image'
+                      ? 'une image'
+                      : 'un texte'}
+              </div>
+              <input
+                className="fold-input"
+                placeholder="Titre"
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+              />
+              {(form.kind === 'link' || form.kind === 'image') && (
+                <input
+                  className="fold-input"
+                  placeholder={
+                    form.kind === 'image'
+                      ? 'Lien de l\u2019image, ou upload ci-dessous'
+                      : 'Lien, https://...'
+                  }
+                  value={form.url}
+                  onChange={(e) => setForm({ ...form, url: e.target.value })}
+                />
+              )}
+              {form.kind === 'image' && (
+                <input
+                  className="fold-file"
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) uploadImage(f);
+                  }}
+                />
+              )}
+              {form.kind === 'image' && form.url && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img className="fold-form-prev" src={form.url} alt="" />
+              )}
+              {form.kind === 'text' && (
+                <textarea
+                  className="fold-textarea"
+                  placeholder="Texte. Saute deux lignes pour un nouveau paragraphe."
+                  value={form.body}
+                  onChange={(e) => setForm({ ...form, body: e.target.value })}
+                />
+              )}
+              {err && <div className="fold-err">{err}</div>}
+              <div className="fold-form-actions">
+                <button className="fold-addbtn" disabled={busy} onClick={submitForm}>
+                  {busy ? '...' : 'Enregistrer'}
+                </button>
+                <button
+                  className="fold-cancelbtn"
+                  disabled={busy}
+                  onClick={() => {
+                    setForm(null);
+                    setErr('');
+                  }}
+                >
+                  Annuler
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Dossiers */}
+          {currentFolders.length > 0 && (
+            <div className="fold-grid">
+              {currentFolders.map((f) =>
+                f.dbId ? (
+                  <div key={f.id} className="fold-tile-wrap">
+                    <button className="fold-tile" onClick={() => openFolder(f)}>
+                      <FolderGlyph color={`#${getGrade(grade).color}`} />
+                      <span className="fold-label">{f.name}</span>
+                    </button>
+                    {canAdd && (
+                      <button
+                        className="fold-edit"
+                        title="Modifier"
+                        onClick={() => openEditFolder(f)}
+                      >
+                        Modifier
+                      </button>
+                    )}
+                    {canDelete && (
+                      <button className="fold-del" title="Supprimer" onClick={() => del(f.dbId!)}>
+                        Supprimer
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <button key={f.id} className="fold-tile" onClick={() => openFolder(f)}>
+                    <FolderGlyph color={`#${getGrade(grade).color}`} />
+                    <span className="fold-label">{f.name}</span>
+                  </button>
+                ),
+              )}
+            </div>
+          )}
+
+          {/* Fiches de formation (code) */}
           {currentFiches.length > 0 && (
             <div className="fold-grid">
               {currentFiches.map((fi) => (
@@ -233,6 +633,7 @@ export default function LiensSection({ myGrade }: { myGrade: string }) {
             </div>
           )}
 
+          {/* Liens codés (lecture seule) */}
           {currentLinks.length > 0 && (
             <div className="fold-grid">
               {currentLinks.map((l, i) => (
@@ -244,16 +645,69 @@ export default function LiensSection({ myGrade }: { myGrade: string }) {
                   rel="noopener noreferrer"
                   style={{ textDecoration: 'none' }}
                 >
-                  <LinkGlyph color={`#${getGrade(grade).color}`} />
+                  <LinkIconGlyph color={`#${getGrade(grade).color}`} />
                   <span className="fold-label">{l.title}</span>
                 </a>
               ))}
             </div>
           )}
 
-          {currentFolders.length === 0 && currentFiches.length === 0 && currentLinks.length === 0 && (
-            <p className="site-sub">Dossier vide pour le moment.</p>
+          {/* Contenus ajoutés (base) */}
+          {currentItems.length > 0 && (
+            <div className="fold-grid">
+              {currentItems.map((it) => (
+                <div key={it.id} className="fold-tile-wrap">
+                  {it.kind === 'link' && (
+                    <a
+                      className="fold-tile"
+                      href={it.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ textDecoration: 'none' }}
+                    >
+                      <LinkIconGlyph color={`#${getGrade(grade).color}`} />
+                      <span className="fold-label">{it.title}</span>
+                    </a>
+                  )}
+                  {it.kind === 'image' && (
+                    <a
+                      className="fold-tile"
+                      href={it.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ textDecoration: 'none' }}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img className="fold-thumb" src={it.url} alt="" />
+                      <span className="fold-label">{it.title}</span>
+                    </a>
+                  )}
+                  {it.kind === 'text' && (
+                    <button className="fold-tile" onClick={() => setTextView(it)}>
+                      <DocGlyph color={`#${getGrade(grade).color}`} />
+                      <span className="fold-label">{it.title}</span>
+                    </button>
+                  )}
+                  {canAdd && (
+                    <button className="fold-edit" title="Modifier" onClick={() => openEditItem(it)}>
+                      Modifier
+                    </button>
+                  )}
+                  {canDelete && it.id && (
+                    <button className="fold-del" title="Supprimer" onClick={() => del(it.id!)}>
+                      Supprimer
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
           )}
+
+          {currentFolders.length === 0 &&
+            currentFiches.length === 0 &&
+            currentLinks.length === 0 &&
+            currentItems.length === 0 &&
+            !form && <p className="site-sub">Dossier vide pour le moment.</p>}
         </>
       )}
     </div>
