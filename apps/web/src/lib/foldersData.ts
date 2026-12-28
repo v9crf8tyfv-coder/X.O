@@ -778,5 +778,13 @@ export const CATEGORY_FOLDERS: Record<string, Folder[]> = {
         { title: 'Charte Staff', url: 'https://drive.google.com/file/d/1ebk9xHkAGotgzYBVPSFm6_uGYDeRjzuK/view' },
       ],
     },
+    {
+      id: 'staff',
+      name: 'Staff',
+      links: [
+        { title: 'Wiki pour passer MX', url: 'https://docs.google.com/spreadsheets/d/1KMcTt-TCxKVypXDjXo8ZpnXrb-DWSw0eG_m9vUSbDi8/edit' },
+        { title: 'Feedback', url: 'https://docs.google.com/forms/d/e/1FAIpQLScF7Z0OuKWrtasXUQzL5QvgoVq3YdRb61dETkJ_muZzuInYXg/viewform' },
+      ],
+    },
   ],
 };
