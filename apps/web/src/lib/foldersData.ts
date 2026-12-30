@@ -784,27 +784,66 @@ const FORMATIONS_SM: Fiche[] = [
   },
 ];
 
+/** Les formations Administrateur. On n'y met que ce qui s'ajoute au rôle Super-Modérateur. */
+const FORMATIONS_ADMIN: Fiche[] = [
+  {
+    num: 1,
+    title: 'Explication du rôle',
+    subtitle: "Ta place en tant qu'Administrateur, et le socle Super-Modérateur sur lequel tu t'appuies.",
+    sections: [
+      {
+        heading: 'Un grade du staff opérateur',
+        paragraphs: [
+          "En tant qu'Administrateur, tu fais partie du staff opérateur, au-dessus des Super-Modérateurs. Tu portes la gestion d'Emeria, du staff et des décisions importantes.",
+        ],
+      },
+      {
+        heading: 'Tu maîtrises déjà tout le rôle Super-Modérateur',
+        paragraphs: [
+          "Tout ce qu'un Super-Modérateur doit savoir faire, tu dois le savoir aussi. L'ensemble est déjà expliqué dans Formation SM, et ces formations te servent donc également. Tu les gardes en tête en permanence.",
+          "Ici, dans Formation Admin, on ne met que les éléments nouveaux, ceux qui s'ajoutent à ton rôle une fois administrateur.",
+        ],
+      },
+      {
+        heading: 'Ce qui change à ton niveau',
+        paragraphs: [
+          "C'est à toi que reviennent les décisions finales, par exemple un rank, un derank, un blâme ou un warn. Les Super-Modérateurs surveillent et signalent, toi tu tranches.",
+        ],
+      },
+    ],
+  },
+];
+
+/** Dossiers de liens partagés entre la case Super-Modo et la case Admin. */
+const EXPLICATION_RANK_FOLDER: Folder = {
+  id: 'explication-rank',
+  name: 'Explication Du Rôles au Rank',
+  links: [
+    { title: 'Rôle au Rank MODO', url: 'https://docs.google.com/document/d/1AmRZADlHLo136nhcVmkUCY9gOtfXB38DKDKhxE83EuU/edit' },
+    { title: 'Rôle au Rank BUILDEUR', url: 'https://docs.google.com/document/d/1tQjBnRO9QFYdnpeK-AD39DDsfIBqDLIVDwv62fHayEU/edit' },
+    { title: 'Rôle au Rank BETA TESTEUR', url: 'https://docs.google.com/document/d/1AxjOTRNIp8NuyflfCUYdZrWFFgGW68FVtP15YtksC5c/edit' },
+    { title: 'Charte Staff', url: 'https://drive.google.com/file/d/1ebk9xHkAGotgzYBVPSFm6_uGYDeRjzuK/view' },
+  ],
+};
+const STAFF_FOLDER: Folder = {
+  id: 'staff',
+  name: 'Staff',
+  links: [
+    { title: 'Wiki pour passer MX', url: 'https://docs.google.com/spreadsheets/d/1KMcTt-TCxKVypXDjXo8ZpnXrb-DWSw0eG_m9vUSbDi8/edit' },
+    { title: 'Feedback', url: 'https://docs.google.com/forms/d/e/1FAIpQLScF7Z0OuKWrtasXUQzL5QvgoVq3YdRb61dETkJ_muZzuInYXg/viewform' },
+  ],
+};
+
 /** Arborescence par grade. Une entrée par grade qui a du contenu. */
 export const CATEGORY_FOLDERS: Record<string, Folder[]> = {
   supermodo: [
     { id: 'formations', name: 'Formation SM', fiches: FORMATIONS_SM },
-    {
-      id: 'explication-rank',
-      name: 'Explication Du Rôles au Rank',
-      links: [
-        { title: 'Rôle au Rank MODO', url: 'https://docs.google.com/document/d/1AmRZADlHLo136nhcVmkUCY9gOtfXB38DKDKhxE83EuU/edit' },
-        { title: 'Rôle au Rank BUILDEUR', url: 'https://docs.google.com/document/d/1tQjBnRO9QFYdnpeK-AD39DDsfIBqDLIVDwv62fHayEU/edit' },
-        { title: 'Rôle au Rank BETA TESTEUR', url: 'https://docs.google.com/document/d/1AxjOTRNIp8NuyflfCUYdZrWFFgGW68FVtP15YtksC5c/edit' },
-        { title: 'Charte Staff', url: 'https://drive.google.com/file/d/1ebk9xHkAGotgzYBVPSFm6_uGYDeRjzuK/view' },
-      ],
-    },
-    {
-      id: 'staff',
-      name: 'Staff',
-      links: [
-        { title: 'Wiki pour passer MX', url: 'https://docs.google.com/spreadsheets/d/1KMcTt-TCxKVypXDjXo8ZpnXrb-DWSw0eG_m9vUSbDi8/edit' },
-        { title: 'Feedback', url: 'https://docs.google.com/forms/d/e/1FAIpQLScF7Z0OuKWrtasXUQzL5QvgoVq3YdRb61dETkJ_muZzuInYXg/viewform' },
-      ],
-    },
+    EXPLICATION_RANK_FOLDER,
+    STAFF_FOLDER,
+  ],
+  admin: [
+    { id: 'formations-admin', name: 'Formation Admin', fiches: FORMATIONS_ADMIN },
+    EXPLICATION_RANK_FOLDER,
+    STAFF_FOLDER,
   ],
 };
