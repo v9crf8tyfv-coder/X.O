@@ -782,32 +782,166 @@ const FORMATIONS_SM: Fiche[] = [
       },
     ],
   },
+  {
+    num: 19,
+    title: 'Vérification Admin, la VA',
+    subtitle: "Demander l'accord d'un administrateur avant d'agir.",
+    sections: [
+      {
+        heading: 'À quoi sert la VA',
+        paragraphs: [
+          "La VA, vérification admin, sert quand tu as besoin de l'accord d'un administrateur pour quelque chose. Peu importe quoi, un remboursement ou autre, dès que tu sais qu'il te faut la validation d'un admin.",
+        ],
+      },
+      {
+        heading: 'Comment faire',
+        paragraphs: [
+          "Tu postes un message dans le salon VA. Un administrateur te répondra dans un fil sous ton message, oui ou non. C'est seulement à partir de sa réponse que tu peux faire l'action.",
+        ],
+      },
+    ],
+  },
 ];
 
 /** Les formations Administrateur. On n'y met que ce qui s'ajoute au rôle Super-Modérateur. */
 const FORMATIONS_ADMIN: Fiche[] = [
   {
     num: 1,
-    title: 'Explication du rôle',
-    subtitle: "Ta place en tant qu'Administrateur, et le socle Super-Modérateur sur lequel tu t'appuies.",
+    title: 'Information du rôle',
+    subtitle: "Ton autorité, ton rôle, tes accès en tant qu'Administrateur.",
     sections: [
       {
-        heading: 'Un grade du staff opérateur',
+        heading: 'Ton autorité',
         paragraphs: [
-          "En tant qu'Administrateur, tu fais partie du staff opérateur, au-dessus des Super-Modérateurs. Tu portes la gestion d'Emeria, du staff et des décisions importantes.",
+          "En tant qu'Administrateur, tu as l'autorité suprême sur le serveur. Tu peux presque tout faire, sauf ce que les associés supérieurs à toi te demandent.",
+          "Tu as autorité sur tout le monde en dehors de toi, l'ensemble des équipes sauf les responsables. Tu peux être amené à gérer un peu les développeurs, mais presque pas.",
         ],
       },
       {
-        heading: 'Tu maîtrises déjà tout le rôle Super-Modérateur',
+        heading: 'Ton rôle au quotidien',
         paragraphs: [
-          "Tout ce qu'un Super-Modérateur doit savoir faire, tu dois le savoir aussi. L'ensemble est déjà expliqué dans Formation SM, et ces formations te servent donc également. Tu les gardes en tête en permanence.",
-          "Ici, dans Formation Admin, on ne met que les éléments nouveaux, ceux qui s'ajoutent à ton rôle une fois administrateur.",
+          "Ton rôle est de gérer tous les pôles du staff. N'hésite jamais à demander l'aide d'un responsable.",
+          "Ta priorité numéro un, c'est la gestion du staff. Tu surveilles beaucoup les staffs, tu t'assures qu'ils vont bien, et tu veilles au bon fonctionnement de chaque équipe.",
         ],
       },
       {
-        heading: 'Ce qui change à ton niveau',
+        heading: 'Tu connais déjà tout le rôle opérateur',
         paragraphs: [
-          "C'est à toi que reviennent les décisions finales, par exemple un rank, un derank, un blâme ou un warn. Les Super-Modérateurs surveillent et signalent, toi tu tranches.",
+          "Un Administrateur doit déjà savoir tout ce qu'un opérateur doit savoir. Tout le rôle Super-Modérateur est acquis, il est détaillé dans Formation SM. Ici, on ajoute seulement ce qui change à ton niveau.",
+        ],
+      },
+      {
+        heading: 'Ce que tu peux faire',
+        paragraphs: [
+          "Tu peux poser des blâmes, des ranks et des déranks. Tout cela doit rester justifié, car tu es toi aussi suivi.",
+        ],
+      },
+      {
+        heading: 'Tes accès',
+        paragraphs: [
+          "Tu as accès à quasiment tout, sauf ce qui est réservé aux responsables. Côté gestion administrative, tu t'occupes des candidatures et des informations admin.",
+          "En jeu, les commandes n'ont pas changé, tu les connais déjà.",
+        ],
+      },
+    ],
+  },
+  {
+    num: 2,
+    title: 'Rank',
+    subtitle: 'Comment ranker un membre, et la procédure particulière du Super-Modérateur.',
+    sections: [
+      {
+        heading: 'Pour un rank normal',
+        paragraphs: [
+          "Avant de ranker, vérifie tout. Son historique staff, s'il a déjà été staff, ses sanctions, si c'est un bon joueur, et tout ce qui peut compter.",
+          "Ensuite tu donnes ta réponse, après t'être concerté avec les autres administrateurs.",
+        ],
+      },
+      {
+        heading: 'Pour un rank Super-Modérateur, la procédure',
+        paragraphs: [
+          "Le rank d'un Super-Modérateur suit une procédure précise. Suis la bien dans l'ordre.",
+        ],
+        bullets: [
+          "Tu postes le rank dans le salon Discord rank des ranks.",
+          "Toi-même, tu mets une petite réaction en attente sur ton message.",
+          "Tu envoies le contrat opérateur au Super-Modérateur via DocuSeal. Pour cela, tu te connectes à DocuSeal avec l'adresse mail admin.",
+          "Dès que le Super-Modérateur a signé le contrat, et que tu l'as bien vu signé, tu remplaces ta réaction par une réaction verte.",
+          "C'est seulement à ce moment que les responsables staff mettent eux aussi une réaction verte, pour confirmer qu'ils ont posé les rôles.",
+          "Enfin, tu transmets le contrat signé au responsable.",
+        ],
+      },
+    ],
+  },
+  {
+    num: 3,
+    title: 'Formation Sanction',
+    subtitle: 'Les sanctions, quand les utiliser, et les règles à ne jamais oublier.',
+    sections: [
+      {
+        heading: 'Les sanctions disponibles',
+        paragraphs: [
+          "En tant qu'administrateur, tu disposes de plusieurs sanctions. À toi de choisir la bonne selon la situation, et de toujours t'adapter à ce qui s'est passé.",
+        ],
+      },
+      {
+        heading: "L'unrank",
+        paragraphs: [
+          "L'unrank fait passer la personne au grade juste en dessous. Par exemple, un Super-Modérateur redescend Modérateur X, puis Modérateur.",
+        ],
+      },
+      {
+        heading: 'Le warn',
+        paragraphs: [
+          "Le warn, c'est à toi d'en juger. Il sert pour une action pas trop grave, mais quand même significative. Vois le comme le niveau zéro des sanctions.",
+        ],
+      },
+      {
+        heading: 'Le blâme',
+        paragraphs: [
+          "Le blâme, c'est quand ça touche le serveur, par exemple avoir fait crash le serveur, ou quand c'est vraiment très grave.",
+        ],
+      },
+      {
+        heading: 'Les seuils',
+        bullets: [
+          "Trois blâmes pour un non-opérateur, et la personne dégage, c'est un dérank.",
+          "Pour un opérateur, la limite est de cinq blâmes.",
+          "Trois warns entrainent automatiquement un blâme.",
+        ],
+      },
+      {
+        heading: "Règle importante, on n'enlève jamais",
+        paragraphs: [
+          "Une fois posés, les warns et les blâmes ne s'enlèvent pas, c'est définitif. Fais donc très attention avant d'en mettre un.",
+        ],
+      },
+      {
+        heading: 'Associer un dérank',
+        paragraphs: [
+          "Un dérank peut être noté dans le dossier de la personne. Tu peux très bien faire suivre un blâme d'un dérank, dans ce cas tu l'indiques dans la raison du blâme.",
+        ],
+      },
+      {
+        heading: 'S\u2019adapter à chaque situation',
+        paragraphs: [
+          "Adapte toujours la sanction au cas. Par exemple, si une personne a triché pendant sa formation de test, tu peux lui remettre un mois de formation, plus un warn ou un blâme.",
+          "Tu peux parfois passer directement par le dérank, mais c'est très surveillé. En règle générale, respecte la procédure, les blâmes d'abord.",
+          "Certains cas le justifient quand même, par exemple un membre complètement AFK qui se moque des warns et des blâmes. Ce n'est qu'un exemple, ne le fais pas directement, adapte toi au staff concerné.",
+        ],
+      },
+    ],
+  },
+  {
+    num: 4,
+    title: 'Vérification Admin, la VA',
+    subtitle: 'Répondre aux demandes de validation des Super-Modérateurs.',
+    sections: [
+      {
+        heading: 'Ton rôle dans la VA',
+        paragraphs: [
+          "La VA, vérification admin, est le salon où les Super-Modérateurs demandent ton accord pour une action.",
+          "Quand un Super-Modérateur poste une VA, tu réponds dans un fil sous son message. Tu juges, tu analyses si c'est la bonne décision, puis tu réponds oui ou non. C'est ta réponse qui l'autorise à agir.",
         ],
       },
     ],
