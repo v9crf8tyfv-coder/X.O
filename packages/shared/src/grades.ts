@@ -122,7 +122,7 @@ export const GRADES = {
   dev: {
     key: 'dev',
     label: 'Dev',
-    abbrev: 'D',
+    // Pas d'abréviation : sur le Discord communauté, le dev garde son pseudo nu, en doré (couleur du rôle).
     color: 'e0a82b',
     roleId: '1535321787783446628',
     level: 47, // au-dessus du Super-Modérateur (45), en dessous de l'Admin (50)
