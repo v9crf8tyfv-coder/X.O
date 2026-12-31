@@ -16,11 +16,12 @@ export interface EffectifSection {
 
 /**
  * Sections de l'effectif (du plus haut au plus bas).
- * Exclut fondateur, co-fondateur, dev, com (et joueur).
+ * Exclut fondateur, co-fondateur (et joueur).
  */
 export const EFFECTIF_SECTIONS: EffectifSection[] = [
   { key: 'responsable', label: 'Responsable', emoji: 'LogoResp', color: 0x8b1a1a },
   { key: 'admin', label: 'Administrateur', emoji: 'LogoAdmin', color: 0xdc2626 },
+  { key: 'dev', label: 'Développeur', emoji: 'LogoDev', color: 0xe0a82b },
   { key: 'supermodo', label: 'Super-Modérateur', emoji: 'logo_super_modo', color: 0x3b82f6 },
   { key: 'modo', label: 'Modérateur', emoji: 'LogoModo', color: 0x9333ea },
   { key: 'buildeur', label: 'Buildeur', emoji: 'LogoBuildeur', color: 0x65a30d },
@@ -33,8 +34,8 @@ function sectionOf(gk: string): string | null {
   if (gk === 'responsable' || gk.startsWith('resp_')) return 'responsable';
   if (gk === 'modo' || gk.startsWith('modo')) return 'modo'; // modo_test / modo_x = Modérateur
   if (gk === 'supermodo') return 'supermodo';
-  if (gk === 'admin' || gk === 'buildeur' || gk === 'com' || gk === 'betatesteur') return gk;
-  return null; // fonda / co-fonda / dev / joueur = pas d'effectif
+  if (gk === 'admin' || gk === 'dev' || gk === 'buildeur' || gk === 'com' || gk === 'betatesteur') return gk;
+  return null; // fonda / co-fonda / joueur = pas d'effectif
 }
 
 /**
