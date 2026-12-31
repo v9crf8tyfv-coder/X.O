@@ -125,7 +125,7 @@ export const GRADES = {
     abbrev: 'D',
     color: 'e0a82b',
     roleId: '1535321787783446628',
-    level: 40,
+    level: 47, // au-dessus du Super-Modérateur (45), en dessous de l'Admin (50)
     surveillance: 'staff', // surveillés par les admin
   },
   buildeur: {
@@ -292,8 +292,8 @@ export const GRADE_HIERARCHY: string[] = [
   'modo',
   'modo_x',
   'supermodo',
-  'admin',
   'dev',
+  'admin',
   'responsable',
   'resp_admin',
   'resp_com',
