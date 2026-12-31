@@ -834,8 +834,133 @@ const STAFF_FOLDER: Folder = {
   ],
 };
 
+/** Catégorie Fondateur : tout pour accueillir un nouveau développeur. */
+const FORMATIONS_RANK_DEV: Fiche[] = [
+  {
+    num: 1,
+    title: 'Message à envoyer au développeur',
+    subtitle: 'À copier et envoyer tel quel à chaque nouveau développeur. Adapte le si besoin.',
+    sections: [
+      {
+        heading: 'Présentation du projet',
+        paragraphs: [
+          "Emeria, c'est un serveur Minecraft avec son écosystème. Cinq projets séparés, chacun son dépôt Git.",
+        ],
+        bullets: [
+          'EmeriaCore, le mod serveur, le coeur du gameplay custom, commandes, économie, nations, cosmétiques, zones.',
+          'xo-panel, deux choses dans un même dépôt, un site de gestion du staff et un bot Discord.',
+          'EmeriaSite, le site vitrine public, avec le wiki.',
+          'EmeriaLauncher, le launcher que les joueurs installent pour lancer le jeu avec les bons mods.',
+          'EmeriaDA, les ressources de direction artistique, badges et textures, plus de l\u2019outillage.',
+        ],
+      },
+      {
+        heading: 'Les langages et la stack',
+        bullets: [
+          'EmeriaCore, Java 21, Fabric pour Minecraft 1.21.1, build Gradle avec Loom.',
+          'xo-panel, monorepo TypeScript, site en Next.js 14 et React 18, bot en discord.js 14, base PostgreSQL sur Supabase.',
+          'EmeriaSite, Node.js avec Express, base PostgreSQL pour quelques pages dynamiques.',
+          'EmeriaLauncher, Electron 32, du JavaScript avec HTML et CSS.',
+          'EmeriaDA, outillage Python et scripts.',
+        ],
+      },
+      {
+        heading: 'Où est rangé quoi',
+        bullets: [
+          'EmeriaCore, code dans src/main/java/fr/emeria/core, une classe par fonctionnalité, mixins dans le sous-dossier mixin, ressources dans src/main/resources.',
+          'xo-panel, apps/web pour le site, apps/web/src/app/panel pour les sections du panel, apps/web/src/lib pour la logique serveur, apps/bot pour le bot, packages/shared pour le code commun, packages/db pour la base.',
+          'EmeriaSite, server.js plus les pages et routes.',
+          'EmeriaLauncher, main.js plus l\u2019interface.',
+        ],
+      },
+      {
+        heading: 'Lancer en local',
+        bullets: [
+          'EmeriaCore, Java 21, tâche Gradle remapJar, le jar sort dans build/libs.',
+          'xo-panel, npm install à la racine, le site avec npm run dev dans apps/web, le bot avec npm run bot:dev à la racine, et un fichier d\u2019environnement dont je te donne un exemple.',
+          'EmeriaSite, npm install puis npm start.',
+          'EmeriaLauncher, npm install puis le script de démarrage Electron.',
+        ],
+      },
+      {
+        heading: 'En production',
+        bullets: [
+          'Site xo-panel et EmeriaSite sur Render, redéploiement automatique à chaque envoi sur la branche main.',
+          'Bot Discord sur bot-hosting.net.',
+          'Serveur Minecraft chez OMGServ, mods déposés par FTP.',
+          'Une seule base PostgreSQL Supabase, partagée par le site, le bot et le site vitrine.',
+          'EmeriaCore et EmeriaLauncher construits aussi par GitHub Actions.',
+        ],
+      },
+      {
+        heading: 'Notre façon de travailler',
+        bullets: [
+          'Travaille sur une branche dédiée puis ouvre une pull request, rien ne part en production sans validation.',
+          'Ne pousse jamais directement sur main.',
+          'Teste en local avant de proposer, on ne publie jamais une prod sans l\u2019avoir vue.',
+          'Aucun secret dans le code, les clés vivent dans les variables d\u2019environnement de l\u2019hébergeur.',
+          'Tout doit rester gratuit, on ne dépasse jamais une offre gratuite.',
+          'Style des textes visibles, sobre, sans emoji, virgules plutôt que tirets.',
+        ],
+      },
+    ],
+  },
+  {
+    num: 2,
+    title: 'Accès à donner au développeur',
+    subtitle: 'Ce qu\u2019on lui partage, et surtout ce qu\u2019on ne partage jamais.',
+    sections: [
+      {
+        heading: 'Ce qu\u2019on lui donne',
+        bullets: [
+          'Un accès GitHub en écriture aux dépôts sur lesquels il travaille.',
+          'Le message de présentation, la fiche précédente.',
+          'Un fichier d\u2019environnement d\u2019exemple, avec les noms des variables mais des valeurs vides.',
+        ],
+      },
+      {
+        heading: 'Comment donner l\u2019accès GitHub',
+        paragraphs: [
+          "Pour chaque dépôt concerné, X.O le panel, EmeriaCore, EmeriaSite, EmeriaLauncher.",
+        ],
+        bullets: [
+          'Ouvre le dépôt, onglet Settings, puis Collaborators.',
+          'Bouton Add people, tape son identifiant GitHub, choisis le rôle Write, envoie l\u2019invitation.',
+          'Il reçoit une invitation à accepter. Le rôle Write lui permet de pousser des branches et d\u2019ouvrir des pull requests, sans toucher aux réglages du dépôt.',
+        ],
+      },
+      {
+        heading: 'Protéger la branche main',
+        paragraphs: [
+          "Pour que rien ne parte en production sans ton accord, protège la branche principale.",
+        ],
+        bullets: [
+          'Settings, Branches, Add rule, nom main, coche Require a pull request before merging.',
+        ],
+      },
+      {
+        heading: 'À ne jamais partager',
+        bullets: [
+          'Les comptes Render, Supabase, bot-hosting, OMGServ.',
+          'Le vrai fichier .env avec les clés.',
+          'Les mots de passe, jetons et clés en clair. Tout ça vit dans les variables d\u2019environnement des hébergeurs.',
+        ],
+      },
+      {
+        heading: 'Discord',
+        paragraphs: [
+          "Invite le sur le serveur staff, puis assigne lui le grade Dev dans Gestion Staff, ça posera ses rôles.",
+        ],
+      },
+    ],
+  },
+];
+
 /** Arborescence par grade. Une entrée par grade qui a du contenu. */
 export const CATEGORY_FOLDERS: Record<string, Folder[]> = {
+  fondateur: [
+    { id: 'rank-dev', name: 'Rank Développeur', fiches: FORMATIONS_RANK_DEV },
+  ],
   supermodo: [
     { id: 'formations', name: 'Formation SM', fiches: FORMATIONS_SM },
     EXPLICATION_RANK_FOLDER,
