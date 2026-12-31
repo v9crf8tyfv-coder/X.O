@@ -908,48 +908,103 @@ const FORMATIONS_RANK_DEV: Fiche[] = [
   {
     num: 2,
     title: 'Accès à donner au développeur',
-    subtitle: 'Ce qu\u2019on lui partage, et surtout ce qu\u2019on ne partage jamais.',
+    subtitle: 'Méthode lecture seule plus fork, le dev ne touche jamais au vrai code, et c\u2019est gratuit.',
     sections: [
       {
-        heading: 'Ce qu\u2019on lui donne',
+        heading: 'La méthode, en clair',
+        paragraphs: [
+          "On donne au développeur un accès en lecture seule. Il peut voir le code, mais il ne peut pousser sur aucune de tes branches.",
+          "Pour proposer une modification, il fait sa propre copie du dépôt, un fork, chez lui. Il t'envoie ses changements sous forme de pull request. C'est toi qui valides, et c'est seulement là que ça entre dans le vrai code.",
+        ],
         bullets: [
-          'Un accès GitHub en écriture aux dépôts sur lesquels il travaille.',
-          'Le message de présentation, la fiche précédente.',
-          'Un fichier d\u2019environnement d\u2019exemple, avec les noms des variables mais des valeurs vides.',
+          "Résultat, il ne touche jamais ton dépôt directement, c'est gratuit, et ton code reste privé.",
         ],
       },
       {
-        heading: 'Comment donner l\u2019accès GitHub',
+        heading: 'Pourquoi pas la protection de branche',
         paragraphs: [
-          "Pour chaque dépôt concerné, X.O le panel, EmeriaCore, EmeriaSite, EmeriaLauncher.",
-        ],
-        bullets: [
-          'Ouvre le dépôt, onglet Settings, puis Collaborators.',
-          'Bouton Add people, tape son identifiant GitHub, choisis le rôle Write, envoie l\u2019invitation.',
-          'Il reçoit une invitation à accepter. Le rôle Write lui permet de pousser des branches et d\u2019ouvrir des pull requests, sans toucher aux réglages du dépôt.',
+          "Sur le plan gratuit, la protection de branche ne marche que sur les dépôts publics. Nos dépôts sont privés, donc elle ne servirait à rien. La lecture seule fait le travail à sa place, et gratuitement.",
         ],
       },
       {
-        heading: 'Protéger la branche main',
+        heading: 'Comment donner l\u2019accès, pas à pas',
         paragraphs: [
-          "Pour que rien ne parte en production sans ton accord, protège la branche principale.",
+          "À faire pendant l'appel, quand tu as son pseudo GitHub. Connecte toi d'abord sur le compte v9crf8tyfv-coder.",
         ],
         bullets: [
-          'Settings, Branches, Add rule, nom main, coche Require a pull request before merging.',
+          "Dans la barre d'adresse du navigateur, va sur github.com/v9crf8tyfv-coder/EmeriaCore/settings/access",
+          "Clique sur Add people, tape son pseudo GitHub.",
+          "Choisis le rôle Read. Surtout pas Write ni Admin.",
+          "Clique pour l'ajouter. Il reçoit une invitation à accepter dans ses mails.",
+          "Refais la même chose sur chaque dépôt, en changeant juste le nom, EmeriaSite, EmeriaLauncher, X.O",
+        ],
+      },
+      {
+        heading: 'Ce que tu lui envoies à côté',
+        bullets: [
+          "Le message de présentation, la fiche précédente.",
+          "La consigne, travaille depuis un fork et envoie tes changements en pull request.",
         ],
       },
       {
         heading: 'À ne jamais partager',
         bullets: [
-          'Les comptes Render, Supabase, bot-hosting, OMGServ.',
-          'Le vrai fichier .env avec les clés.',
-          'Les mots de passe, jetons et clés en clair. Tout ça vit dans les variables d\u2019environnement des hébergeurs.',
+          "Les comptes Render, Supabase, bot-hosting, OMGServ.",
+          "Le vrai fichier de clés.",
+          "Les mots de passe, jetons et clés. Tout ça vit dans les variables d'environnement des hébergeurs.",
         ],
       },
       {
         heading: 'Discord',
         paragraphs: [
           "Invite le sur le serveur staff, puis assigne lui le grade Dev dans Gestion Staff, ça posera ses rôles.",
+        ],
+      },
+    ],
+  },
+  {
+    num: 3,
+    title: 'Ce que le développeur peut faire, et pas faire',
+    subtitle: 'Repo par repo, avec la lecture seule.',
+    sections: [
+      {
+        heading: 'Le principe, partout pareil',
+        paragraphs: [
+          "Avec la lecture seule, c'est identique sur tous les dépôts. Il peut tout lire et tout proposer, il ne peut rien appliquer sans toi, et il ne peut rien détruire.",
+        ],
+        bullets: [
+          "Il peut, lire le code, le copier chez lui, proposer des changements en pull request.",
+          "Il ne peut pas, pousser sur tes branches, supprimer le dépôt, changer les réglages, déclencher une mise en production.",
+        ],
+      },
+      {
+        heading: 'EmeriaCore, le mod serveur',
+        paragraphs: [
+          "Il voit et propose des changements sur le gameplay du serveur. Rien n'arrive sur le serveur tant que tu n'as pas validé, puis déposé le mod toi-même.",
+        ],
+      },
+      {
+        heading: 'X.O, le panel et le bot',
+        paragraphs: [
+          "Il voit et propose des changements sur le site de gestion staff et le bot Discord. La mise en ligne se fait quand toi tu fusionnes, Render redéploie alors tout seul. Il n'a aucun accès au panel lui-même, ni à la base de données.",
+        ],
+      },
+      {
+        heading: 'EmeriaSite, le site vitrine',
+        paragraphs: [
+          "Il voit et propose des changements sur le site public et le wiki. Pareil, ça part en ligne seulement quand toi tu fusionnes.",
+        ],
+      },
+      {
+        heading: 'EmeriaLauncher, le launcher',
+        paragraphs: [
+          "Il voit et propose des changements sur le launcher des joueurs. La construction envoyée aux joueurs ne se lance que depuis chez toi.",
+        ],
+      },
+      {
+        heading: 'Et s\u2019il part',
+        paragraphs: [
+          "Tu retires son accès en un clic, au même endroit, Settings, Collaborators. Comme il n'a jamais eu que la lecture, il ne reste rien à nettoyer.",
         ],
       },
     ],
