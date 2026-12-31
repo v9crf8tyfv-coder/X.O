@@ -863,7 +863,7 @@ const FORMATIONS_ADMIN: Fiche[] = [
           "Le rank d'un Super-Modérateur suit une procédure précise. Suis la bien dans l'ordre.",
         ],
         bullets: [
-          "Tu postes le rank dans le salon Discord rank des ranks.",
+          "Tu postes le rank dans le salon Discord rank derank.",
           "Toi-même, tu mets une petite réaction en attente sur ton message.",
           "Tu envoies le contrat opérateur au Super-Modérateur via DocuSeal. Pour cela, tu te connectes à DocuSeal avec l'adresse mail admin.",
           "Dès que le Super-Modérateur a signé le contrat, et que tu l'as bien vu signé, tu remplaces ta réaction par une réaction verte.",
