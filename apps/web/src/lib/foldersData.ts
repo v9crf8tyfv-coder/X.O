@@ -876,12 +876,14 @@ const FORMATIONS_ADMIN: Fiche[] = [
       {
         heading: "L'annonce dans le Discord communautaire",
         paragraphs: [
-          "Quand le rank est effectif, tu annonces l'arrivée du nouveau Super-Modérateur dans le Discord communautaire, accompagnée de son affiche de rank.",
-          "Tu reprends le modèle ci-dessous, en changeant le pseudo, la date, et l'affiche. L'affiche reprend la direction artistique des annonces de rank, fond sombre, skin du joueur, son pseudo en gros et le grade visé.",
+          "Cette annonce communautaire vaut pour les grades Opérateur, Super-Modérateur et Administrateur. Tu la publies dans deux cas, quand la personne signe son contrat et arrive dans le staff, et quand elle démissionne ou quitte son poste.",
+          "Pour une arrivée, une fois le rank effectif, tu annonces le nouveau membre dans le Discord communautaire, accompagné de son affiche de rank.",
+          "Tu reprends le modèle ci-dessous, en changeant le pseudo, la date, le grade, et l'affiche. L'affiche reprend la direction artistique des annonces de rank, fond sombre, skin du joueur, son pseudo en gros et le grade visé.",
           "Modèle d'annonce. Titre en gros, MOUVEMENT COTÉ OPÉRATEUR, avec les pings staff juste en dessous.",
-          "Corps du message, Nous pouvons féliciter (pseudo) qui passe Super-Modérateur ! Il a rejoint le staff le (date) !",
+          "Corps du message, Nous pouvons féliciter (pseudo) qui passe (grade) ! Il a rejoint le staff le (date) !",
           "Pour finir, en gras italique, Félicitations (prénom) !",
           "Tu joins l'affiche de rank sous le message.",
+          "Pour un départ, quand un Opérateur, un Super-Modérateur ou un Administrateur démissionne ou quitte son poste, tu publies aussi une annonce dans le Discord communautaire, sur le même principe, pour informer de son départ avec une affiche.",
         ],
       },
     ],
