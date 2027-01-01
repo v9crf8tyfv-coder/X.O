@@ -91,7 +91,7 @@ export async function publishEffectif(client: Client): Promise<void> {
     const name = absentSet.has(pseudo.toLowerCase())
       ? `⏰ **Absent** : ${pseudo}`
       : `**${pseudo}**`;
-    return `> ${head ? head + ' ' : ''}${name} — ${mention}`;
+    return `> ${head ? head + ' ' : ''}${name}, ${mention}`;
   };
 
   const channel = await client.channels.fetch(CHANNELS.accueil).catch(() => null);
@@ -112,14 +112,14 @@ export async function publishEffectif(client: Client): Promise<void> {
 
       const presentLines = await Promise.all(
         present.map(async (m) => {
-          const dc = m.discord_id ? ` — <@${m.discord_id}>` : '';
+          const dc = m.discord_id ? `, <@${m.discord_id}>` : '';
           const th = await headEmoji(client, m.pseudo);
           return `> ${th ? th + ' ' : ''}**${escMd(m.pseudo)}**${dc}`;
         }),
       );
       const absentLines = await Promise.all(
         absent.map(async (m) => {
-          const dc = m.discord_id ? ` — <@${m.discord_id}>` : '';
+          const dc = m.discord_id ? `, <@${m.discord_id}>` : '';
           const th = await headEmoji(client, m.pseudo);
           return `> ${th ? th + ' ' : ''}⏰ **Absent** : ${escMd(m.pseudo)}${dc}`;
         }),
