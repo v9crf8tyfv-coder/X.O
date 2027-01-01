@@ -330,9 +330,14 @@ async function reconcileGuildRoles(guild: Guild, member: GuildMember, a: Pending
   for (const g of a.grades) {
     for (const id of allRoleIdsForGrade(g)) if (exists(guild, id)) desired.add(id);
   }
-  const highest = Math.max(0, ...a.grades.map((g) => getGrade(g).level));
-  const transverse = highest >= GRADES.responsable.level ? RESP_PLUS_ROLE_ID : STAFF_ROLE_ID;
-  if (exists(guild, transverse)) desired.add(transverse);
+  // Le grade Communication n'est pas du staff sur la communauté : il ne donne jamais le rôle Staff général.
+  // Un membre qui est à la fois Communication et un vrai grade staff (Modo, Admin…) garde le rôle Staff via cet autre grade.
+  const staffGrades = a.grades.filter((g) => g !== 'com');
+  if (staffGrades.length) {
+    const highest = Math.max(0, ...staffGrades.map((g) => getGrade(g).level));
+    const transverse = highest >= GRADES.responsable.level ? RESP_PLUS_ROLE_ID : STAFF_ROLE_ID;
+    if (exists(guild, transverse)) desired.add(transverse);
+  }
 
   // Discord STAFF : tags cumulatifs (staff pour tous + modo + op) en plus des rôles de grade.
   if (isStaffGuild) {
