@@ -213,6 +213,7 @@ const FORMATIONS_SM: Fiche[] = [
         heading: 'Créer ton compte',
         paragraphs: [
           "Pour accéder au XO Panel, tu dois d'abord y créer ton compte. C'est le point de passage pour tout ce qui concerne la gestion du staff.",
+          "Important, tu crées ton compte avec exactement le même pseudo que ton pseudo Minecraft. C'est ce qui permet de te reconnaître et de relier ton compte à ton grade en jeu.",
         ],
       },
       {
