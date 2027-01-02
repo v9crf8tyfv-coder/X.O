@@ -7,6 +7,34 @@ interface Entry { name: string; url: string; sha256: string }
 interface Manifest { mods: Entry[]; resourcepacks: Entry[]; optional: (Entry & { id: string; category?: 'axiom' | 'build' | 'com' })[]; axiomAllowed: string[]; buildAllowed: string[]; comAllowed: string[] }
 type Kind = 'mods' | 'resourcepacks';
 
+/**
+ * Données d'exemple affichées quand aucun token n'est configuré (poste de développement).
+ * Tout est factice, juste pour voir l'interface remplie et travailler dessus.
+ */
+const DEMO_MANIFEST: Manifest = {
+  mods: [
+    { name: 'fabric-api-0.116.0.jar', url: '#', sha256: '' },
+    { name: 'emeriacore-1.0.0.jar', url: '#', sha256: '' },
+    { name: 'xaeros-minimap-24.6.0.jar', url: '#', sha256: '' },
+    { name: 'sodium-0.6.0.jar', url: '#', sha256: '' },
+    { name: 'iris-1.8.0.jar', url: '#', sha256: '' },
+    { name: 'journeymap-5.10.3.jar', url: '#', sha256: '' },
+  ],
+  resourcepacks: [
+    { name: 'emeria-textures.zip', url: '#', sha256: '' },
+    { name: 'badges-emeria.zip', url: '#', sha256: '' },
+  ],
+  optional: [
+    { id: 'axiom', name: 'axiom-1.21.jar', url: '#', sha256: '', category: 'build' },
+    { id: 'worldedit', name: 'worldedit-7.3.jar', url: '#', sha256: '', category: 'build' },
+    { id: 'replaymod', name: 'replaymod-1.21.jar', url: '#', sha256: '', category: 'com' },
+  ],
+  axiomAllowed: [],
+  buildAllowed: ['TestBuildeur', 'Xtazzking'],
+  comAllowed: ['Xtazzking', 'Orionyx84'],
+};
+const DEMO_DATAPACKS = ['terre-ronde.zip', 'vein-miner.zip'];
+
 /** POST multipart avec progression RÉELLE de l'upload (navigateur -> serveur), via XHR. */
 function xhrUpload(
   url: string,
@@ -587,22 +615,29 @@ export default function LauncherSection() {
 
   if (loading) return <div className="soon-card"><h2>Launcher</h2><p>Chargement…</p></div>;
 
-  if (needToken) {
-    return (
-      <div className="soon-card" style={{ textAlign: 'left' }}>
-        <h2>Launcher</h2>
-        <p>Le token GitHub n’est pas encore configuré. Ajoute la variable <code>GH_LAUNCHER_TOKEN</code> dans les
-          réglages Vercel du panel (Settings → Environment Variables), puis redéploie. Ensuite cette page permettra
-          d’ajouter des mods et de mettre à jour les 3 launchers.</p>
-      </div>
-    );
-  }
-
   const modsStaged = staged.filter((s) => s.kind === 'mods');
   const rpStaged = staged.filter((s) => s.kind === 'resourcepacks');
 
+  // Mode aperçu (pas de token) : on montre l'interface remplie de données d'exemple.
+  const demo = needToken;
+  const mf: Manifest = demo
+    ? DEMO_MANIFEST
+    : (manifest ?? { mods: [], resourcepacks: [], optional: [], axiomAllowed: [], buildAllowed: [], comAllowed: [] });
+  const dps = demo ? DEMO_DATAPACKS : datapacks;
+  const dpCfg = demo ? true : dpConfigured;
+  const gdr = demo ? { configured: true, connected: true } : gdrive;
+  const bkp = demo
+    ? { available: true, counts: { mods: DEMO_MANIFEST.mods.length, resourcepacks: DEMO_MANIFEST.resourcepacks.length, optional: DEMO_MANIFEST.optional.length } }
+    : backup;
+
   return (
-    <div className="launcher-sec">
+    <>
+      {needToken && (
+        <div style={{ background: 'rgba(124,92,255,.10)', border: '1px solid rgba(124,92,255,.35)', color: 'var(--muted, #8a8a94)', padding: '10px 14px', borderRadius: 10, marginBottom: 14, fontSize: 13 }}>
+          Aperçu de l&apos;interface du launcher. La publication n&apos;est pas active sur cet environnement, tu peux tout voir mais rien n&apos;est modifiable.
+        </div>
+      )}
+    <div className="launcher-sec" style={needToken ? { pointerEvents: 'none', opacity: 0.6, userSelect: 'none' } : undefined}>
       <h2 style={{ marginBottom: 6 }}>Launcher</h2>
       <p style={{ color: 'var(--muted, #8a8a94)', marginBottom: 12 }}>
         Ajoute des mods / resourcepacks, implémente-les dans le launcher, puis mets à jour les 3 launchers.
@@ -629,11 +664,11 @@ export default function LauncherSection() {
       )}
 
       {/* Sauvegarde de sécurité : restaurer la liste si une manip a tout effacé */}
-      {backup?.available && (
+      {bkp?.available && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', background: 'rgba(124,92,255,.08)', border: '1px solid rgba(124,92,255,.35)', padding: '10px 14px', borderRadius: 10, marginBottom: 16 }}>
           <span style={{ fontSize: 13, color: 'var(--muted, #8a8a94)' }}>
-            Sauvegarde disponible : {backup.counts?.mods ?? 0} mods, {backup.counts?.resourcepacks ?? 0} resourcepacks
-            {backup.counts?.optional ? `, ${backup.counts.optional} optionnel(s)` : ''}. En cas de suppression accidentelle, restaure-la.
+            Sauvegarde disponible : {bkp.counts?.mods ?? 0} mods, {bkp.counts?.resourcepacks ?? 0} resourcepacks
+            {bkp.counts?.optional ? `, ${bkp.counts.optional} optionnel(s)` : ''}. En cas de suppression accidentelle, restaure-la.
           </span>
           <button className="lchr-btn" onClick={restore} disabled={restoring}
             style={{ background: '#7c5cff', color: '#fff', border: 'none', padding: '9px 16px', borderRadius: 9, cursor: 'pointer', fontWeight: 700, whiteSpace: 'nowrap' }}>
@@ -643,13 +678,13 @@ export default function LauncherSection() {
       )}
 
       {/* Publiés actuellement */}
-      <PublishedList title="Mods dans le launcher" items={manifest?.mods ?? []} onDel={(n) => del('mods', n)} />
-      <PublishedList title="Resourcepacks dans le launcher" items={manifest?.resourcepacks ?? []} onDel={(n) => del('resourcepacks', n)} />
+      <PublishedList title="Mods dans le launcher" items={mf.mods} onDel={(n) => del('mods', n)} />
+      <PublishedList title="Resourcepacks dans le launcher" items={mf.resourcepacks} onDel={(n) => del('resourcepacks', n)} />
       {/* Mods optionnels Axiom (legacy) — gérables par lien */}
       {(() => {
         // L'Axiom "legacy" est devenu un mod Build : tout optionnel non-Com s'affiche sous Build.
-        const buildMods = (manifest?.optional ?? []).filter((m) => m.category !== 'com');
-        const comMods = (manifest?.optional ?? []).filter((m) => m.category === 'com');
+        const buildMods = mf.optional.filter((m) => m.category !== 'com');
+        const comMods = mf.optional.filter((m) => m.category === 'com');
         return (
       <>
       {/* === MODS BUILD : togglables (une case par mod dans le launcher) + staff Build === */}
@@ -670,11 +705,11 @@ export default function LauncherSection() {
           <button className="btn-sec" onClick={() => buildRef.current?.click()}>+ Mod Build (fichier .jar)</button>
           <button className="btn-sec" onClick={() => addModByLink('build')}>+ Mod Build par lien</button>
         </div>
-        <h4 style={{ margin: '16px 0 4px' }}>Staff build <span className="lchr-count">{manifest?.buildAllowed?.length ?? 0}</span></h4>
+        <h4 style={{ margin: '16px 0 4px' }}>Staff build <span className="lchr-count">{mf.buildAllowed?.length ?? 0}</span></h4>
         <p className="lchr-hint">Ces pseudos Minecraft voient les mods Build dans le launcher.</p>
-        {manifest?.buildAllowed?.length ? (
+        {mf.buildAllowed?.length ? (
           <ul className="lchr-list">
-            {manifest.buildAllowed.map((p) => (
+            {mf.buildAllowed.map((p) => (
               <li key={p}><span>{p}</span><button className="lchr-x" onClick={() => delBuildStaff(p)}>Retirer</button></li>
             ))}
           </ul>
@@ -712,11 +747,11 @@ export default function LauncherSection() {
           <button className="btn-sec" onClick={() => comRef.current?.click()}>+ Mod Com (fichier .jar)</button>
           <button className="btn-sec" onClick={() => addModByLink('com')}>+ Mod Com par lien</button>
         </div>
-        <h4 style={{ margin: '16px 0 4px' }}>Staff Com <span className="lchr-count">{manifest?.comAllowed?.length ?? 0}</span></h4>
+        <h4 style={{ margin: '16px 0 4px' }}>Staff Com <span className="lchr-count">{mf.comAllowed?.length ?? 0}</span></h4>
         <p className="lchr-hint">Ces pseudos Minecraft voient les mods Com dans le launcher (Xtazzking et Orionyx84 par défaut).</p>
-        {manifest?.comAllowed?.length ? (
+        {mf.comAllowed?.length ? (
           <ul className="lchr-list">
-            {manifest.comAllowed.map((p) => (
+            {mf.comAllowed.map((p) => (
               <li key={p}><span>{p}</span><button className="lchr-x" onClick={() => delCom(p)}>Retirer</button></li>
             ))}
           </ul>
@@ -741,13 +776,13 @@ export default function LauncherSection() {
 
       {/* Data packs : vont UNIQUEMENT sur le SERVEUR (world/datapacks), jamais sur le launcher */}
       <div className="lchr-card">
-        <h3>Data packs — serveur <span className="lchr-count">{datapacks.length}</span></h3>
+        <h3>Data packs — serveur <span className="lchr-count">{dps.length}</span></h3>
         <p className="lchr-hint">Les data packs vont <b>uniquement</b> dans le dossier datapacks du serveur OMGServ (jamais le launcher). Après ajout : /reload ou redémarre.</p>
-        {!dpConfigured ? (
-          <p className="lchr-hint">Serveur non connecté : ajoute <code>OMGSERV_FTP_USER</code> + <code>OMGSERV_FTP_PASSWORD</code> dans Vercel (et <code>OMGSERV_DATAPACKS_DIR</code> si ton monde ne s&apos;appelle pas « world »).</p>
-        ) : datapacks.length ? (
+        {!dpCfg ? (
+          <p className="lchr-hint">Serveur non connecté : ajoute <code>OMGSERV_FTP_USER</code> + <code>OMGSERV_FTP_PASSWORD</code> dans Render (et <code>OMGSERV_DATAPACKS_DIR</code> si ton monde ne s&apos;appelle pas « world »).</p>
+        ) : dps.length ? (
           <ul className="lchr-list">
-            {datapacks.map((n) => (
+            {dps.map((n) => (
               <li key={n}><span>{n}</span><button className="lchr-x" onClick={() => delDatapack(n)}>Retirer</button></li>
             ))}
           </ul>
@@ -755,7 +790,7 @@ export default function LauncherSection() {
           <p className="lchr-hint">Aucun data pack sur le serveur.</p>
         )}
         <div className="lchr-add" style={{ marginTop: 10 }}>
-          <button className="btn-sec" onClick={addDatapackByLink} disabled={dpBusy || !dpConfigured}>{dpBusy ? 'Envoi…' : '+ Data pack par lien'}</button>
+          <button className="btn-sec" onClick={addDatapackByLink} disabled={dpBusy || !dpCfg}>{dpBusy ? 'Envoi…' : '+ Data pack par lien'}</button>
         </div>
       </div>
 
@@ -764,13 +799,13 @@ export default function LauncherSection() {
 
       {/* Google Drive : sync des mods dans le dossier Mod(s) (partagé avec Orion) */}
       <div className="lchr-card">
-        <h3>Google Drive <span className="lchr-count">{gdrive.connected ? 'connecté' : gdrive.configured ? 'à connecter' : 'off'}</span></h3>
-        {!gdrive.configured ? (
+        <h3>Google Drive <span className="lchr-count">{gdr.connected ? 'connecté' : gdr.configured ? 'à connecter' : 'off'}</span></h3>
+        {!gdr.configured ? (
           <p className="lchr-hint">
-            Pour copier automatiquement les mods dans ton Google Drive (dossier Mod(s)), ajoute dans Vercel :
+            Pour copier automatiquement les mods dans ton Google Drive (dossier Mod(s)), ajoute dans Render :
             <code>GDRIVE_CLIENT_ID</code>, <code>GDRIVE_CLIENT_SECRET</code>, <code>GDRIVE_MODS_FOLDER_ID</code>, puis reviens ici.
           </p>
-        ) : gdrive.connected ? (
+        ) : gdr.connected ? (
           <p className="lchr-hint">
             Connecté. À chaque implémentation, les mods sont aussi copiés dans ton Drive (l&apos;ancienne version est remplacée) — Orion les voit aussi.
             {' '}<a href="/api/gdrive?action=connect" className="lchr-hint" style={{ textDecoration: 'underline' }}>Reconnecter</a>
@@ -848,7 +883,7 @@ export default function LauncherSection() {
       </div>
 
       {/* Mise à jour des 3 launchers : visible une fois qu'on a implémenté / modifié */}
-      {(implemented || build.on || build.done) && (
+      {(demo || implemented || build.on || build.done) && (
         <div className="lchr-card">
           <h3>Mettre à jour les 3 launchers</h3>
           <p className="lchr-hint">⚠️ PAS nécessaire pour les mods/resourcepacks — les joueurs les reçoivent au prochain lancement du jeu, tout seuls. Ce bouton sert UNIQUEMENT à reconstruire l'appli launcher elle-même (rare). Reconstruit et publie Windows / Mac / Linux.</p>
@@ -865,6 +900,7 @@ export default function LauncherSection() {
         </div>
       )}
     </div>
+    </>
   );
 }
 

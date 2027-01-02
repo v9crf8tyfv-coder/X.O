@@ -59,9 +59,23 @@ async function gradeForPseudo(pseudo: string): Promise<{ category: SurveillanceC
 
 async function tick(client: Client): Promise<void> {
   if (!hasDatabase()) return;
+  // 1) PURGE EN MASSE les actions dont l'acteur n'est PAS un staff (joueurs normaux).
+  //    EmeriaCore envoie TOUTES les commandes ; seules celles d'un staff sont surveillées.
+  //    On marque les autres traitées en un seul UPDATE -> la file n'est jamais engorgée par
+  //    le volume des joueurs, et les vraies actions staff ne prennent plus de retard.
+  await db()`
+    update ig_actions set processed = true
+    where processed = false
+      and lower(actor) not in (select lower(pseudo) from staff where active = true)
+      and lower(actor) not in (
+        select lower(minecraft_pseudo) from accounts
+        where minecraft_pseudo is not null and coalesce(array_length(site_grades, 1), 0) > 0
+      )
+  `.catch(() => {});
+  // 2) Relaie les actions restantes (uniquement des staff) vers le bon salon de surveillance.
   const rows = await db()<IgAction[]>`
     select id::text as id, actor, action, target, details, source
-    from ig_actions where processed = false order by id asc limit 25
+    from ig_actions where processed = false order by id asc limit 100
   `;
   for (const r of rows) {
     try {
