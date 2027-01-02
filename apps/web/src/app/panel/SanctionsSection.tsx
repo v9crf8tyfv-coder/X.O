@@ -1,5 +1,6 @@
 'use client';
 
+import { uiConfirm } from '@/lib/uiDialog';
 import { useState } from 'react';
 
 interface Sanction {
@@ -55,13 +56,14 @@ export default function SanctionsSection() {
     try {
       const r = await fetch(`/api/sanctions?pseudo=${encodeURIComponent(q)}`);
       if (!r.ok) {
-        setError(r.status === 403 ? 'Accès refusé.' : 'Erreur lors de la recherche.');
+        const error = await r.json().catch(() => ({}));
+        setError(error.error ?? 'Erreur lors de la recherche.');
         setResults(null);
       } else {
         const data = await r.json();
         setResults(data.sanctions ?? []);
         setCanDelete(!!data.canDelete);
-        setSearched(q);
+        setSearched(data.pseudo);
       }
     } catch {
       setError('Impossible de contacter le serveur.');
@@ -72,7 +74,7 @@ export default function SanctionsSection() {
   }
 
   async function deleteOne(id: string) {
-    if (!confirm('Supprimer cette sanction ? Elle disparaîtra aussi de l\'historique en jeu.')) return;
+    if (!await uiConfirm('Supprimer cette sanction ? Elle disparaîtra aussi de l\'historique en jeu.')) return;
     setBusy(true);
     try {
       const r = await fetch('/api/sanctions', {
@@ -91,7 +93,7 @@ export default function SanctionsSection() {
 
   async function deleteAll() {
     if (!results?.length) return;
-    if (!confirm(`Supprimer TOUTES les sanctions de ${searched} ? Elles disparaîtront aussi en jeu.`)) return;
+    if (!await uiConfirm(`Supprimer TOUTES les sanctions de ${searched} ? Elles disparaîtront aussi en jeu.`)) return;
     setBusy(true);
     try {
       const r = await fetch('/api/sanctions', {
@@ -126,7 +128,7 @@ export default function SanctionsSection() {
         <input
           type="text"
           value={pseudo}
-          placeholder="Pseudo du joueur…"
+          placeholder="Pseudo Minecraft ou EmeriaMC…"
           onChange={(e) => setPseudo(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && search()}
         />
@@ -152,7 +154,7 @@ export default function SanctionsSection() {
                     onClick={deleteAll}
                     disabled={busy}
                     style={{
-                      marginLeft: 12, padding: '4px 10px', borderRadius: 8, cursor: 'pointer',
+                      marginLeft: 12, padding: '4px 10px', borderRadius: 2, cursor: 'pointer',
                       border: '1px solid #d64545', background: 'rgba(214,69,69,.12)', color: '#e88',
                       fontSize: 12, fontWeight: 700,
                     }}
@@ -209,7 +211,7 @@ export default function SanctionsSection() {
                           title="Supprimer cette sanction"
                           style={{
                             marginLeft: 'auto', width: 28, height: 28, flexShrink: 0, cursor: 'pointer',
-                            borderRadius: 8, border: '1px solid rgba(214,69,69,.4)',
+                            borderRadius: 2, border: '1px solid rgba(214,69,69,.4)',
                             background: 'transparent', color: '#e88', fontSize: 16, lineHeight: 1,
                           }}
                         >

@@ -1,82 +1,115 @@
+import { GRADES_RESPO_SPECIALISE } from '@xo/shared';
+
 /** Registre central des sections du panel + leur niveau d'accès par défaut. */
 export interface PanelSectionDef {
   id: string;
   label: string;
   icon: string;
-  /** Niveau (grade) minimum par défaut pour voir la section. */
-  defaultLevel: number;
-  soon?: boolean;
-  /** Réservé aux fondateurs, non configurable (ex : la config d'accès elle-même). */
-  founderOnly?: boolean;
-  /**
-   * Utilise le niveau RÉEL du grade (ignore le bump panel du Super-Modo). Pour les "cartes
-   * staff" (Gestion Staff) : le Super-Modo a les accès d'un Admin partout SAUF ici.
-   */
-  strictLevel?: boolean;
-  /** Grade qui a accès EN PLUS du niveau (ex : modo_x pour la formation). */
-  extraGrade?: string;
-  /** Numéro de groupe : un séparateur s'affiche quand il change (organisation visuelle). */
   group: number;
 }
 
-// Ordre + regroupement de la sidebar. `group` sert UNIQUEMENT à l'affichage
-// (un trait de séparation apparaît quand le numéro change). Aucune permission
-// n'est modifiée ici : defaultLevel / founderOnly / extraGrade sont inchangés.
+// Les permissions des sections sont définies dans panelPermissions.ts.
 export const PANEL_SECTIONS: PanelSectionDef[] = [
-  // — Groupe 1 : perso —
-  { id: 'profil', label: 'Profil', icon: '👤', defaultLevel: 0, group: 1 },
-  { id: 'liens', label: 'Dossiers', icon: '📁', defaultLevel: 10, group: 1 },
-  // — Groupe 2 : staff —
-  { id: 'staff', label: 'Gestion Staff', icon: '🧑‍💼', defaultLevel: 50, soon: true, strictLevel: true, group: 2 },
-  { id: 'rp', label: 'Gestion RP', icon: '🎭', defaultLevel: 70, extraGrade: 'opresp_rp', group: 2 },
-  { id: 'suivis', label: 'Suivis Staff', icon: '📋', defaultLevel: 50, group: 2 },
-  // — Groupe 3 : gestion —
-  { id: 'formation', label: 'Gestion Formation', icon: '🎓', defaultLevel: 50, extraGrade: 'modo_x', group: 3 },
-  { id: 'sanctions', label: 'Gestion Sanction(s)', icon: '⚖️', defaultLevel: 50, group: 3 },
-  // Gestion Bug Report : à partir d'admin (level >= 50) + le grade dev (40).
-  { id: 'gestionbug', label: 'Gestion Bug Report', icon: '🐛', defaultLevel: 50, extraGrade: 'dev', strictLevel: true, group: 3 },
-  { id: 'serveurs', label: 'Gestion Serveurs', icon: '🖥️', defaultLevel: 90, group: 3 },
-  { id: 'reseaux', label: 'Gestion Réseaux', icon: '📡', defaultLevel: 70, soon: true, group: 3 },
-  { id: 'site', label: 'Gestion Site', icon: '🔐', defaultLevel: 90, group: 3 },
-  // — Groupe 4 : visuel —
-  { id: 'da', label: 'DA', icon: '🎨', defaultLevel: 40, group: 4 },
-  // Récap Parlement : Super-Modo (via son niveau panel Admin) et au-dessus, plus le grade Com. Seuil 48 pour exclure le Dev (47).
-  { id: 'parlement', label: 'Récap Parlement', icon: '🏛️', defaultLevel: 48, extraGrade: 'com', group: 4 },
-  { id: 'affiches', label: 'Affiches', icon: '🪧', defaultLevel: 50, group: 4 },
-  { id: 'skins3d', label: 'Skins 3D', icon: '🧍', defaultLevel: 90, group: 4 },
-  { id: 'fond', label: 'Arrière-plan site', icon: '🖼️', defaultLevel: 70, group: 4 },
-  // — Groupe 5 : outils / jeu —
-  { id: 'launcher', label: 'Launcher', icon: '🚀', defaultLevel: 90, group: 5 },
-  { id: 'customitems', label: 'Items custom', icon: '🛠️', defaultLevel: 50, group: 5 },
-  { id: 'commandes', label: 'Commandes', icon: '⌨️', defaultLevel: 45, group: 5 },
-  { id: 'cmdblocks', label: 'Command blocks', icon: '🧱', defaultLevel: 90, group: 5 },
-  { id: 'automsg', label: 'Messages auto', icon: '💬', defaultLevel: 45, group: 5 },
-  { id: 'linkemeria', label: 'Link Emeria', icon: '🔗', defaultLevel: 50, group: 5 },
-  { id: 'support', label: 'Support', icon: '🎫', defaultLevel: 90, group: 5 },
-  // — Groupe 6 : stats —
-  { id: 'trafic', label: 'Trafic du site', icon: '📈', defaultLevel: 90, group: 6 },
-  { id: 'entree', label: "Statistiques d'entrée", icon: '📊', defaultLevel: 70, group: 6 },
-  { id: 'economie', label: 'Économie', icon: '€', defaultLevel: 100, founderOnly: true, group: 6 },
-  // — Groupe 7 : Fonda (toujours en bas) —
-  { id: 'acces', label: 'Accès (Fonda)', icon: '🔑', defaultLevel: 100, founderOnly: true, group: 7 },
+  // Groupe 1 : Mon espace
+  { id: 'profil', label: 'Profil', icon: 'user', group: 1 },
+  { id: 'liens', label: 'Dossiers', icon: 'folder', group: 1 },
+  // Groupe 2 : Équipe & Modération
+  { id: 'staff', label: 'Carte Staff', icon: 'users', group: 2 },
+  { id: 'rp', label: 'Gestion RP', icon: 'drama', group: 2 },
+  { id: 'suivis', label: 'Suivis Staff', icon: 'clipboard-list', group: 2 },
+  { id: 'formation', label: 'Gestion Formation', icon: 'graduation-cap', group: 2 },
+  { id: 'sanctions', label: 'Gestion Sanction(s)', icon: 'scale', group: 2 },
+  // Groupe 3 : Contenu & Jeu
+  { id: 'da', label: 'Studio Visuel', icon: 'palette', group: 3 },
+  { id: 'parlement', label: 'Récap Assemblée', icon: 'scroll-text', group: 3 },
+  { id: 'affiches', label: 'Affiches', icon: 'signpost', group: 3 },
+  { id: 'skins3d', label: 'Skins 3D', icon: 'user-round', group: 3 },
+  { id: 'linkemeria', label: 'Link Emeria', icon: 'link-2', group: 3 },
+  { id: 'customitems', label: 'Items custom', icon: 'wrench', group: 3 },
+  { id: 'commandes', label: 'Commandes', icon: 'terminal', group: 3 },
+  { id: 'cmdblocks', label: 'Command blocks', icon: 'blocks', group: 3 },
+  { id: 'automsg', label: 'Messages auto', icon: 'message-square', group: 3 },
+  { id: 'reseaux', label: 'Gestion Réseaux', icon: 'radio', group: 3 },
+  // Groupe 4 : Technique & Support
+  { id: 'serveurs', label: 'Gestion Serveurs', icon: 'server', group: 4 },
+  { id: 'launcher', label: 'Launcher', icon: 'rocket', group: 4 },
+  { id: 'gestionbug', label: 'Gestion Bug Report', icon: 'bug', group: 4 },
+  { id: 'support', label: 'Support', icon: 'life-buoy', group: 4 },
+  // Groupe 5 : Pilotage
+  { id: 'trafic', label: 'Statistiques', icon: 'bar-chart-3', group: 5 },
+  { id: 'entree', label: "Statistiques d'entrée", icon: 'bar-chart-3', group: 5 },
+  { id: 'economie', label: 'Économie', icon: 'coins', group: 5 },
+  { id: 'acces', label: 'Accès', icon: 'key-round', group: 5 },
 ];
+
+const SECTION_SLUGS: Record<string, string> = {
+  liens: 'dossiers',
+  staff: 'gestion-staff',
+  rp: 'gestion-rp',
+  suivis: 'suivis-staff',
+  formation: 'formations',
+  gestionbug: 'signalements',
+  serveurs: 'serveurs',
+  reseaux: 'reseaux',
+  parlement: 'recap-assemblee',
+  customitems: 'items-custom',
+  cmdblocks: 'command-blocks',
+  automsg: 'messages-automatiques',
+  linkemeria: 'link-emeria',
+  trafic: 'trafic',
+  entree: 'statistiques-entree',
+  acces: 'acces-categories',
+};
+
+function sectionSlug(id: string) {
+  return SECTION_SLUGS[id] ?? id;
+}
+
+export function panelSectionHref(id: string) {
+  return `/panel/${sectionSlug(id)}`;
+}
+
+export function panelSectionFromSlug(slug: string | undefined) {
+  return PANEL_SECTIONS.find((section) => sectionSlug(section.id) === slug);
+}
+
+export function isStaffCardId(id: string | undefined) {
+  return !!id && (/^[1-9]\d{0,18}$/.test(id) || /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id));
+}
+
+export function isPanelDetail(id: string, parts: readonly string[]) {
+  if (!parts.length) return true;
+  if (id === 'staff') {
+    return parts.length === 1 && (parts[0] === 'formations' || parts[0] === 'suivis' || parts[0] === 'rp' || isStaffCardId(parts[0]));
+  }
+  if (id === 'da') {
+    return parts.length === 1 && ['parlement', 'affiches', 'skins3d', 'linkemeria'].includes(parts[0]!);
+  }
+  if (id === 'trafic') {
+    return parts.length === 1 && ['entree', 'economie'].includes(parts[0]!);
+  }
+  if (id !== 'serveurs' || parts[0] !== 'discord') return false;
+  return parts.length === 1 ||
+    (parts[0] === 'discord' && parts.length === 2 && ['roles', 'effectif', 'playlist'].includes(parts[1]!));
+}
 
 /**
  * Grades sélectionnables dans l'UI de config d'accès.
  * On coche 1 ou plusieurs grades par catégorie. Aucun coché = accès par défaut (niveau).
  */
 export const ACCESS_GRADES: { key: string; label: string }[] = [
-  { key: 'joueur', label: 'Joueur' },
-  { key: 'betatesteur', label: 'Bêta-testeur' },
-  { key: 'com', label: 'Com / Graphiste' },
-  { key: 'buildeur', label: 'Buildeur' },
-  { key: 'dev', label: 'Dev' },
-  { key: 'modo', label: 'Modérateur' },
-  { key: 'modo_test', label: 'Modérateur Test' },
-  { key: 'modo_x', label: 'Modérateur X' },
-  { key: 'supermodo', label: 'Super-Modérateur' },
-  { key: 'admin', label: 'Admin' },
-  { key: 'responsable', label: 'Responsable' },
-  { key: 'cofondateur', label: 'Co-fondateur' },
   { key: 'fondateur', label: 'Fondateur' },
+  { key: 'cofondateur', label: 'Co-fondateur' },
+  { key: 'responsable', label: 'Responsable' },
+  ...Object.values(GRADES_RESPO_SPECIALISE).map(({ key, label }) => ({ key, label })),
+  { key: 'dev', label: 'Dev' },
+  { key: 'admin', label: 'Admin' },
+  { key: 'supermodo', label: 'Super-Modérateur' },
+  { key: 'modo_x', label: 'Modérateur X' },
+  { key: 'modo', label: 'Modérateur' },
+  { key: 'buildeur', label: 'Buildeur' },
+  { key: 'modo_test', label: 'Modérateur Test' },
+  { key: 'com', label: 'Com / Graphiste' },
+  { key: 'betatesteur', label: 'Bêta-testeur' },
+  { key: 'joueur', label: 'Joueur' },
 ];

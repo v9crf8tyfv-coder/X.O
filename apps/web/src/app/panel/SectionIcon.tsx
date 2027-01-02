@@ -1,0 +1,68 @@
+'use client';
+
+import {
+  Activity,
+  BarChart3,
+  Blocks,
+  Bug,
+  ClipboardList,
+  Coins,
+  Drama,
+  Folder,
+  GraduationCap,
+  Image as ImageIcon,
+  KeyRound,
+  LayoutGrid,
+  LifeBuoy,
+  Link2,
+  Lock,
+  MessageSquare,
+  Palette,
+  Radio,
+  Rocket,
+  Scale,
+  ScrollText,
+  Server,
+  Signpost,
+  Terminal,
+  User,
+  UserRound,
+  Users,
+  Wrench,
+  type LucideIcon,
+} from 'lucide-react';
+
+const SECTION_ICONS: Record<string, LucideIcon> = {
+  profil: User,
+  liens: Folder,
+  staff: Users,
+  rp: Drama,
+  suivis: ClipboardList,
+  formation: GraduationCap,
+  sanctions: Scale,
+  gestionbug: Bug,
+  serveurs: Server,
+  reseaux: Radio,
+  site: Lock,
+  da: Palette,
+  parlement: ScrollText,
+  affiches: Signpost,
+  skins3d: UserRound,
+  fond: ImageIcon,
+  launcher: Rocket,
+  customitems: Wrench,
+  commandes: Terminal,
+  cmdblocks: Blocks,
+  automsg: MessageSquare,
+  linkemeria: Link2,
+  support: LifeBuoy,
+  trafic: Activity,
+  entree: BarChart3,
+  economie: Coins,
+  acces: KeyRound,
+};
+
+export function SectionIcon({ id, size = 16 }: { id: string; size?: number }) {
+  const Icon = SECTION_ICONS[id] ?? LayoutGrid;
+  return <Icon size={size} strokeWidth={2} aria-hidden="true" />;
+}

@@ -1,7 +1,18 @@
 'use client';
 
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { isOwnFounderCard } from '@/lib/staffGradePolicy';
+import { panelSectionHref } from '@/lib/panelSections';
+import { canEditCardGrade, canManageStaffRecords, canOpenPanelSection, canViewStaffRecord } from '@/lib/panelPermissions';
+import FormationSection from './FormationSection';
+import StaffPlaytime from './StaffPlaytime';
+import StaffDmdFinish from './StaffDmdFinish';
+import XoSelect from '@/components/XoSelect';
+import { uiConfirm } from '@/lib/uiDialog';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getGrade } from '@xo/shared';
+import { Clock, Gamepad2, Globe, MessageSquare, Pencil } from 'lucide-react';
+import { getGrade, gradeRank } from '@xo/shared';
 import { GradeBadge } from './GradeBadge';
 
 /** Grade À AFFICHER pour un staff : le vrai grade le plus fort, en IGNORANT les grades internes
@@ -9,7 +20,7 @@ import { GradeBadge } from './GradeBadge';
 function displayGrade(grades: string[]): string {
   const real = grades.filter((g) => !getGrade(g).internal);
   const pool = real.length ? real : grades;
-  return pool.reduce((t, g) => (getGrade(g).level > getGrade(t).level ? g : t), pool[0] ?? 'joueur');
+  return pool.reduce((t, g) => (gradeRank(g) > gradeRank(t) ? g : t), pool[0] ?? 'joueur');
 }
 
 interface Rec {
@@ -27,10 +38,20 @@ interface Staff {
   grades: string[];
   is_absent: boolean;
   records: Rec[];
+  protected_chief?: boolean;
+}
+interface EmeriaStaffAccount {
+  username: string;
+  minecraftPseudo: string | null;
+  discordTag: string | null;
 }
 
-// Grades candidats (jamais fonda/co-fonda) ; filtrés ensuite par niveau du manager
+// Hiérarchie exacte EmeriaMC :
+// Fonda / Co-fonda / Resp (+ Resp spécialisés) / Dev / Admin / SM / MX / Modo / Buildeur / ModoT / Comm / Bêta-testeur
+// puis grades internes (Responsable RP / Responsable Com / World Edit) affichés à part.
 const CANDIDATE = [
+  'fondateur',
+  'cofondateur',
   'responsable',
   'resp_admin',
   'resp_com',
@@ -38,28 +59,32 @@ const CANDIDATE = [
   'resp_build',
   'resp_infra',
   'resp_systeme',
+  'dev',
   'admin',
   'supermodo',
+  'modo_x',
+  'modo',
+  'buildeur',
+  'modo_test',
+  'com',
+  'betatesteur',
   'opresp_rp',
   'opresp_com',
   'worldedit',
-  'dev',
-  'buildeur',
-  'com',
-  'modo',
-  'modo_test',
-  'modo_x',
-  'betatesteur',
 ];
 
 const Bubble = GradeBadge;
 
 export default function StaffSection({
   myGrade,
+  selected,
+  isChief,
   mySiteUsername,
   myMcPseudo,
 }: {
   myGrade: string;
+  selected: string | null;
+  isChief: boolean;
   mySiteUsername?: string | null;
   myMcPseudo?: string | null;
 }) {
@@ -67,11 +92,11 @@ export default function StaffSection({
   const canRank = myLevel >= getGrade('responsable').level; // resp+ = ajouter/rank/derank
   // Voir SA PROPRE carte : réservé fondateur / cofondateur / responsable (resp+).
   // Un admin, un dev, etc. ne voient jamais leur propre fiche.
-  const canSeeOwnCard = myLevel >= getGrade('responsable').level;
+  const canSeeOwnCard = canOpenPanelSection('staff', myGrade);
   const isMyCard = (s: Staff) =>
     (!!mySiteUsername && (s.site_username ?? '').toLowerCase() === mySiteUsername.toLowerCase()) ||
     (!!myMcPseudo && (s.pseudo ?? '').toLowerCase() === myMcPseudo.toLowerCase());
-  const assignable = CANDIDATE.filter((k) => getGrade(k).level < myLevel);
+  const assignable = CANDIDATE.filter((k) => canEditCardGrade(myGrade, k, isChief));
   // Grades "réels" (affichés en effectif/tab) = au-dessus de la ligne.
   const assignableReal = assignable.filter((k) => !getGrade(k).internal);
   // Grades INTERNES / dispatching (OPResp. RP, World Edit, Resp. Com…) = sous la ligne,
@@ -80,14 +105,19 @@ export default function StaffSection({
   const assignableInternal = canSetInternal ? assignable.filter((k) => getGrade(k).internal) : [];
 
   const [staff, setStaff] = useState<Staff[]>([]);
+  const [removedCount, setRemovedCount] = useState(0);
+  const [gradeSaving, setGradeSaving] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [selected, setSelected] = useState<string | null>(null);
+  const router = useRouter();
+  const staffHref = panelSectionHref('staff');
   const [adding, setAdding] = useState(false);
 
-  const [mc, setMc] = useState('');
-  const [tag, setTag] = useState('');
-  const [site, setSite] = useState('');
+  const [emeriaUsername, setEmeriaUsername] = useState('');
+  const [emeriaAccount, setEmeriaAccount] = useState<EmeriaStaffAccount | null>(null);
+  const [manualDiscord, setManualDiscord] = useState('');
+  const [checkingAccount, setCheckingAccount] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [newGrades, setNewGrades] = useState<string[]>([]);
 
   const [recType, setRecType] = useState<'warn' | 'blame' | 'note'>('warn');
@@ -99,19 +129,25 @@ export default function StaffSection({
   const [eTag, setETag] = useState('');
   const [eSite, setESite] = useState('');
 
+  useEffect(() => {
+    setEditInfo(false);
+    setRecReason('');
+  }, [selected]);
+
   // Compteur de modifs en cours : tant qu'une modif optimiste n'est pas confirmée,
   // le rafraîchissement automatique NE réécrit PAS la liste (sinon le bouton "revient").
   const pending = useRef(0);
 
   const load = useCallback(async () => {
     try {
-      const r = await fetch('/api/staff');
+      const r = await fetch('/api/staff?summary=1');
       if (!r.ok) {
         setError('Accès refusé ou erreur serveur.');
         return;
       }
       const data = await r.json();
-      if (pending.current === 0) setStaff(data); // ne pas écraser une modif optimiste en vol
+      if (pending.current === 0) setStaff(data.staff);
+      setRemovedCount(data.removed);
     } catch {
       setError('Impossible de contacter le serveur.');
     } finally {
@@ -125,32 +161,57 @@ export default function StaffSection({
     return () => clearInterval(t);
   }, [load]);
 
-  async function submitAdd() {
+  async function checkEmeriaAccount() {
     setError('');
-    const res = await fetch('/api/staff', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        minecraftPseudo: mc,
-        discordTag: tag,
-        siteUsername: site,
-        grades: newGrades,
-      }),
-    });
-    if (!res.ok) {
-      const d = await res.json().catch(() => ({}));
-      setError(d.error ?? 'Ajout refusé.');
-      return;
+    setEmeriaAccount(null);
+    setManualDiscord('');
+    setCheckingAccount(true);
+    try {
+      const query = new URLSearchParams({ emeriaUsername: emeriaUsername.trim() });
+      const res = await fetch(`/api/staff?${query}`);
+      const data = await res.json();
+      if (res.ok) setEmeriaAccount(data);
+      else setError(data.error ?? 'Impossible de vérifier le compte.');
+    } catch {
+      setError('Impossible de vérifier le compte.');
+    } finally {
+      setCheckingAccount(false);
     }
-    setAdding(false);
-    setMc('');
-    setTag('');
-    setSite('');
-    setNewGrades([]);
-    load();
+  }
+
+  async function submitAdd() {
+    if (!emeriaAccount?.minecraftPseudo || (!emeriaAccount.discordTag && !manualDiscord.trim()) || !newGrades.length || creating) return;
+    setError('');
+    setCreating(true);
+    try {
+      const res = await fetch('/api/staff', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          emeriaUsername: emeriaUsername.trim(),
+          discordTag: emeriaAccount.discordTag ? undefined : manualDiscord.trim(),
+          grades: newGrades,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError(data.error ?? 'Ajout refusé.');
+        return;
+      }
+      setAdding(false);
+      setEmeriaUsername('');
+      setEmeriaAccount(null);
+      setNewGrades([]);
+      load();
+    } catch {
+      setError('Impossible de contacter le serveur.');
+    } finally {
+      setCreating(false);
+    }
   }
 
   async function toggleGrade(s: Staff, role: string) {
+    if (pending.current > 0) return;
     const next = s.grades.includes(role)
       ? s.grades.filter((r) => r !== role)
       : [...s.grades, role];
@@ -163,6 +224,7 @@ export default function StaffSection({
     // Mise à jour OPTIMISTE : le bouton change instantanément, l'envoi se fait en arrière-plan.
     setStaff((list) => list.map((x) => (x.id === s.id ? { ...x, grades: next } : x)));
     pending.current++;
+    setGradeSaving(true);
     try {
       const res = await fetch(`/api/staff/${s.id}`, {
         method: 'POST',
@@ -174,25 +236,33 @@ export default function StaffSection({
         setError(d.error ?? 'Modification refusée.');
         // Échec : on remet l'état d'avant.
         setStaff((list) => list.map((x) => (x.id === s.id ? { ...x, grades: prev } : x)));
+      } else {
+        const saved = await res.json();
+        if (saved.siteUsername) {
+          setStaff((rows) => rows.map((row) => row.id === s.id ? { ...row, site_username: saved.siteUsername } : row));
+        }
       }
     } catch {
       setError('Impossible de contacter le serveur.');
       setStaff((list) => list.map((x) => (x.id === s.id ? { ...x, grades: prev } : x)));
     } finally {
       pending.current--;
+      setGradeSaving(false);
     }
   }
 
   async function removeStaff(s: Staff) {
-    if (!window.confirm(`Retirer ${s.pseudo} du staff ? Il repasse Joueur partout.`)) return;
+    if (!await uiConfirm(`Retirer ${s.pseudo} du staff ? Il repasse Joueur partout.`)) return;
     const res = await fetch(`/api/staff/${s.id}`, { method: 'DELETE' });
     if (!res.ok) {
       const d = await res.json().catch(() => ({}));
       setError(d.error ?? 'Retrait refusé.');
       return;
     }
-    setSelected(null);
-    load();
+    setStaff((rows) => rows.filter((row) => row.id !== s.id));
+    setRemovedCount((count) => count + 1);
+    router.replace(staffHref);
+    void load();
   }
 
   function startEditInfo(s: Staff) {
@@ -249,37 +319,58 @@ export default function StaffSection({
 
   // On empêche aussi d'ouvrir sa propre fiche en vue détail si on n'y a pas droit.
   const selectedStaff =
-    staff.find((s) => s.id === selected && (canSeeOwnCard || !isMyCard(s))) ?? null;
+    staff.find((s) => String(s.id) === selected && (canSeeOwnCard || !isMyCard(s))) ?? null;
 
   // ---------- Vue détail (fiche d'un staff) ----------
   if (selectedStaff) {
     const s = selectedStaff;
+    const isProtectedChief = s.protected_chief || (isChief && isMyCard(s));
+    const canManageCard = canRank && !isProtectedChief
+      && s.grades.every((grade) => canEditCardGrade(myGrade, grade, isChief));
+    const canEditOwnFounder = isOwnFounderCard(isChief, mySiteUsername, myMcPseudo, s);
+    const canChangeMxGrades = myGrade === 'modo_x' && !isProtectedChief
+      && s.grades.every((grade) => getGrade(grade).internal || gradeRank(grade) < gradeRank('modo_x'));
+    const canManageInternal = !isProtectedChief && assignableInternal.length > 0
+      && (canManageCard || !s.grades.some((grade) => grade === 'fondateur' || grade === 'cofondateur'));
+    const canSeeRecords = canManageStaffRecords(myGrade) && canViewStaffRecord(myGrade, s.grades);
+    const showFormation = s.grades.includes('modo_test') && canOpenPanelSection('formation', myGrade);
     return (
-      <div className="staff-section">
-        <button className="back-btn" onClick={() => setSelected(null)}>
+      <div className={showFormation ? 'staff-section staff-section-wide' : 'staff-section'}>
+        <Link className="back-btn" href={staffHref}>
           ← Retour
-        </button>
+        </Link>
+        <div className={showFormation ? 'staff-detail-layout' : undefined}>
         <div className="staff-detail">
           <h2>{s.pseudo}</h2>
           {!editInfo ? (
-            <div className="site-meta">
-              🎮 {s.pseudo} · 💬 {s.discord_tag} · 🌐 {s.site_username ?? '—'}
-              {canRank && (
+            <div className="site-meta" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <Gamepad2 size={13} /> {s.pseudo}
+              </span>
+              <span>·</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <MessageSquare size={13} /> {s.discord_tag}
+              </span>
+              <span>·</span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                <Globe size={13} /> Compte EmeriaMC · {s.site_username ?? 'Non renseigné'}
+              </span>
+              {canManageCard && (
                 <button
                   className="chip"
-                  style={{ marginLeft: 10 }}
+                  style={{ marginLeft: 6, display: 'inline-flex', alignItems: 'center', gap: 4 }}
                   onClick={() => startEditInfo(s)}
                 >
-                  ✏️ Éditer les infos
+                  <Pencil size={12} /> Éditer les infos
                 </button>
               )}
             </div>
           ) : (
             <div className="record-add" style={{ flexWrap: 'wrap' }}>
-              <input placeholder="Pseudo IG" value={eMc} onChange={(e) => setEMc(e.target.value)} />
+              <input placeholder="Pseudo Minecraft ou EmeriaMC" value={eMc} onChange={(e) => setEMc(e.target.value)} />
               <input placeholder="Tag Discord" value={eTag} onChange={(e) => setETag(e.target.value)} />
-              <input placeholder="Compte site (optionnel)" value={eSite} onChange={(e) => setESite(e.target.value)} />
-              <button className="btn-submit" onClick={() => submitInfo(s)}>Enregistrer</button>
+              <input placeholder="Compte à associer (Minecraft ou EmeriaMC)" value={eSite} onChange={(e) => setESite(e.target.value)} />
+              <button type="button" className="btn-accent" onClick={() => submitInfo(s)}>Enregistrer</button>
               <button className="chip" onClick={() => setEditInfo(false)}>Annuler</button>
             </div>
           )}
@@ -296,17 +387,19 @@ export default function StaffSection({
             ))}
           </div>
 
-          {(canRank || assignableInternal.length > 0) && (
+          {isProtectedChief && <p className="site-sub">Le grade Fondateur principal est protégé.</p>}
+          {(canManageCard || canChangeMxGrades || canEditOwnFounder || canManageInternal) && (
             <>
               <h3 className="staff-h3">Grades (clique pour ajouter/retirer)</h3>
               {/* Vrais grades : responsables uniquement */}
-              {canRank && (
-                <div className="site-chips">
-                  {assignableReal.map((role) => {
+              {(canManageCard || canChangeMxGrades || canEditOwnFounder) && (
+                <div className="staff-grade-grid">
+                  {assignableReal.filter((role) => !canEditOwnFounder || role !== 'fondateur').map((role) => {
                     const active = s.grades.includes(role);
                     const g = getGrade(role);
                     return (
                       <button
+                        type="button"
                         key={role}
                         className={`chip ${active ? 'active' : ''}`}
                         style={
@@ -314,6 +407,7 @@ export default function StaffSection({
                             ? { backgroundColor: `#${g.color}`, borderColor: `#${g.color}` }
                             : { color: `#${g.color}`, borderColor: `#${g.color}55` }
                         }
+                        disabled={gradeSaving}
                         onClick={() => toggleGrade(s, role)}
                       >
                         {g.label}
@@ -323,17 +417,18 @@ export default function StaffSection({
                 </div>
               )}
               {/* Grades internes / dispatching : admins et + (barre de séparation si on voit aussi les vrais) */}
-              {assignableInternal.length > 0 && (
+              {canManageInternal && (
                 <>
                   <div className="staff-internal-sep">
-                    <span>Grades internes / dispatching</span>
+                    <span>Grades internes &amp; spécialités</span>
                   </div>
-                  <div className="site-chips">
+                  <div className="staff-grade-grid">
                     {assignableInternal.map((role) => {
                       const active = s.grades.includes(role);
                       const g = getGrade(role);
                       return (
                         <button
+                          type="button"
                           key={role}
                           className={`chip ${active ? 'active' : ''}`}
                           style={
@@ -341,6 +436,7 @@ export default function StaffSection({
                               ? { backgroundColor: `#${g.color}`, borderColor: `#${g.color}` }
                               : { color: `#${g.color}`, borderColor: `#${g.color}55` }
                           }
+                          disabled={gradeSaving}
                           onClick={() => toggleGrade(s, role)}
                         >
                           {g.label}
@@ -353,19 +449,26 @@ export default function StaffSection({
             </>
           )}
 
+          {canOpenPanelSection('suivis', myGrade) && (
+            <>
+              <StaffPlaytime key={`pt-${s.id}`} staffId={s.id} pseudo={s.pseudo} />
+              <StaffDmdFinish key={`dmd-${s.id}`} pseudo={s.pseudo} />
+            </>
+          )}
+          {canSeeRecords && <>
           <h3 className="staff-h3">Dossier ({s.records.length})</h3>
           <div className="record-add">
-            <select value={recType} onChange={(e) => setRecType(e.target.value as never)}>
+            <XoSelect value={recType} onChange={(e) => setRecType(e.target.value as never)}>
               <option value="warn">Warn</option>
               <option value="blame">Blame</option>
               <option value="note">Note</option>
-            </select>
+            </XoSelect>
             <input
               placeholder="Motif…"
               value={recReason}
               onChange={(e) => setRecReason(e.target.value)}
             />
-            <button className="btn-submit" onClick={() => submitRecord(s)}>
+            <button type="button" className="btn-accent" onClick={() => submitRecord(s)}>
               Ajouter
             </button>
           </div>
@@ -389,13 +492,34 @@ export default function StaffSection({
             ))}
           </div>
 
-          {canRank && (
+          </>}
+
+          {canManageCard && (
             <button className="remove-staff" onClick={() => removeStaff(s)}>
               Retirer du staff
             </button>
           )}
           {error && <div className="form-error">{error}</div>}
         </div>
+        {showFormation && (
+          <aside className="staff-formation-col">
+            <FormationSection key={s.id} pseudo={s.pseudo} restricted={myLevel < getGrade('responsable').level} />
+          </aside>
+        )}
+        </div>
+      </div>
+    );
+  }
+
+  if (selected) {
+    return (
+      <div className="staff-section">
+        <Link className="back-btn" href={staffHref}>Retour aux fiches staff</Link>
+        {loading ? (
+          <p className="site-sub" role="status">Chargement de la fiche…</p>
+        ) : (
+          <p className="site-sub" role="status">{error || 'Fiche introuvable ou inaccessible.'}</p>
+        )}
       </div>
     );
   }
@@ -405,46 +529,82 @@ export default function StaffSection({
     <div className="staff-section">
       <div className="site-head">
         <div>
-          <h2>Gestion Staff</h2>
+          <h2>Carte Staff</h2>
           <p className="site-sub">
-            {staff.length} staff{staff.length > 1 ? 's' : ''}.{' '}
+            {staff.length} fiche{staff.length > 1 ? 's' : ''} active{staff.length > 1 ? 's' : ''}.{' '}
+            {removedCount > 0 && `${removedCount} fiche${removedCount > 1 ? 's' : ''} retirée${removedCount > 1 ? 's' : ''} conservée${removedCount > 1 ? 's' : ''} en historique. `}
             {canRank
               ? 'Clique une fiche pour le dossier, ou “+” pour ajouter.'
               : 'Clique une fiche pour ajouter des warns/blames.'}
           </p>
         </div>
-        {canRank && (
-          <button className="btn-submit add-staff" onClick={() => setAdding((a) => !a)}>
-            + Ajouter
-          </button>
-        )}
+        <div className="topbar-actions">
+          {canRank && canOpenPanelSection('formation', myGrade) && (
+            <Link className="topbar-btn" href={`${staffHref}/formations`}>Modèle &amp; Archives</Link>
+          )}
+          {canRank && (
+            <button type="button" className="topbar-btn topbar-btn-accent" disabled={creating || checkingAccount} onClick={() => setAdding((a) => !a)}>
+              {adding ? 'Fermer' : '+ Ajouter'}
+            </button>
+          )}
+        </div>
       </div>
 
       {error && <div className="form-error">{error}</div>}
 
       {adding && canRank && (
         <div className="add-form">
-          <div className="add-grid">
-            <div className="field">
-              <label>Pseudo Minecraft (IG)</label>
-              <input value={mc} onChange={(e) => setMc(e.target.value)} placeholder="Ex: Orionyx84" />
-            </div>
-            <div className="field">
-              <label>Tag Discord</label>
-              <input value={tag} onChange={(e) => setTag(e.target.value)} placeholder="ex: orionyx84" />
-            </div>
-            <div className="field">
-              <label>Pseudo site</label>
-              <input value={site} onChange={(e) => setSite(e.target.value)} placeholder="(peut être vide)" />
+          <div className="field">
+            <label htmlFor="staff-emeria-username">Pseudo Minecraft ou EmeriaMC</label>
+            <div className="record-add">
+              <input
+                id="staff-emeria-username"
+                value={emeriaUsername}
+                disabled={checkingAccount || creating}
+                onChange={(e) => {
+                  setEmeriaUsername(e.target.value);
+                  setEmeriaAccount(null);
+                  setError('');
+                }}
+              />
+              <button
+                type="button"
+                className="btn-accent"
+                disabled={!emeriaUsername.trim() || checkingAccount || creating}
+                onClick={checkEmeriaAccount}
+              >
+                {checkingAccount ? 'Recherche...' : 'Rechercher'}
+              </button>
             </div>
           </div>
-          <label className="field-label">Grade(s)</label>
-          <div className="site-chips">
-            {assignable.map((role) => {
+          {emeriaAccount && (
+            <div className="site-meta" aria-live="polite" style={{ marginBottom: 14 }}>
+              <p>{emeriaAccount.username} · Minecraft {emeriaAccount.minecraftPseudo ?? 'non lié'} · Discord {emeriaAccount.discordTag ?? 'non lié'}</p>
+              {!emeriaAccount.minecraftPseudo && (
+                <p>Le membre doit lier Minecraft depuis la page Compte EmeriaMC.</p>
+              )}
+              {!emeriaAccount.discordTag && (
+                <div className="field" style={{ marginTop: 10 }}>
+                  <label htmlFor="staff-manual-discord">ID ou tag Discord</label>
+                  <input
+                    id="staff-manual-discord"
+                    placeholder="@pseudo ou identifiant numérique"
+                    value={manualDiscord}
+                    onChange={(e) => setManualDiscord(e.target.value)}
+                    disabled={creating}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+          <label className="field-label">Grades principaux (ordre hiérarchique)</label>
+          <div className="staff-grade-grid">
+            {assignableReal.map((role) => {
               const active = newGrades.includes(role);
               const g = getGrade(role);
               return (
                 <button
+                  type="button"
                   key={role}
                   className={`chip ${active ? 'active' : ''}`}
                   style={
@@ -463,9 +623,48 @@ export default function StaffSection({
               );
             })}
           </div>
-          <button className="btn-submit" onClick={submitAdd}>
-            Créer la fiche
-          </button>
+          {assignableInternal.length > 0 && (
+            <>
+              <div className="staff-internal-sep">
+                <span>Grades internes &amp; spécialités</span>
+              </div>
+              <div className="staff-grade-grid">
+                {assignableInternal.map((role) => {
+                  const active = newGrades.includes(role);
+                  const g = getGrade(role);
+                  return (
+                    <button
+                      type="button"
+                      key={role}
+                      className={`chip ${active ? 'active' : ''}`}
+                      style={
+                        active
+                          ? { backgroundColor: `#${g.color}`, borderColor: `#${g.color}` }
+                          : { color: `#${g.color}`, borderColor: `#${g.color}55` }
+                      }
+                      onClick={() =>
+                        setNewGrades((p) =>
+                          p.includes(role) ? p.filter((r) => r !== role) : [...p, role],
+                        )
+                      }
+                    >
+                      {g.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
+            <button
+              type="button"
+              className="btn-accent"
+              disabled={!emeriaAccount?.minecraftPseudo || (!emeriaAccount.discordTag && !manualDiscord.trim()) || !newGrades.length || creating}
+              onClick={submitAdd}
+            >
+              {creating ? 'Enregistrement...' : 'Créer la fiche'}
+            </button>
+          </div>
         </div>
       )}
 
@@ -477,23 +676,27 @@ export default function StaffSection({
             .filter((s) => canSeeOwnCard || !isMyCard(s))
             .sort(
               (a, b) =>
-                getGrade(displayGrade(b.grades)).level - getGrade(displayGrade(a.grades)).level,
+                gradeRank(displayGrade(b.grades)) - gradeRank(displayGrade(a.grades)),
             )
             .map((s) => {
               const top = displayGrade(s.grades);
               return (
-                <button className="pt-row" key={s.id} onClick={() => setSelected(s.id)}>
+                <Link className="pt-row staff-card-link" key={s.id} href={`${staffHref}/${s.id}`} prefetch={false}>
                   <span className="pt-staff">
                     <GradeBadge gk={top} />
                     <strong>{s.pseudo}</strong>
                     <span className="pt-grade">{getGrade(top).label}</span>
-                    {s.is_absent && <span className="absent-tag">⏰ absent</span>}
+                    {s.is_absent && (
+                      <span className="absent-tag" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                        <Clock size={12} /> absent
+                      </span>
+                    )}
                   </span>
-                  <span className="pt-rowtotal">
-                    💬 {s.discord_tag}
+                  <span className="pt-rowtotal" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                    <MessageSquare size={12} /> {s.discord_tag}
                     {s.records.length > 0 ? ` · ${s.records.length} dossier(s)` : ''} ›
                   </span>
-                </button>
+                </Link>
               );
             })}
           {staff.length === 0 && <p className="site-sub">Aucun staff pour l’instant.</p>}

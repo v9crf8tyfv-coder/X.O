@@ -1,5 +1,8 @@
 'use client';
 
+import { resolvePlayerInput } from '@/lib/resolvePlayerInput';
+import XoSelect from '@/components/XoSelect';
+import XoColorPicker from '@/components/XoColorPicker';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 const MC_COLORS: Record<string, string> = {
@@ -102,7 +105,7 @@ function Picker({ value, onChange, options, placeholder }: {
             display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
           <div onClick={(e) => e.stopPropagation()}
             style={{ width: 'min(1000px, 96vw)', maxHeight: '86vh', display: 'flex', flexDirection: 'column',
-              background: '#14141a', border: '2px solid #2c2c38', borderRadius: 14, padding: 16, boxShadow: '0 20px 60px rgba(0,0,0,.6)' }}>
+              background: '#14141a', border: '2px solid #2c2c38', borderRadius: 3, padding: 16, boxShadow: '0 20px 60px rgba(0,0,0,.6)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
               <b style={{ fontSize: 16 }}>{placeholder}</b>
               <button type="button" onClick={close} className="btn-sec" style={{ padding: '6px 12px' }}>✕ Fermer</button>
@@ -116,7 +119,7 @@ function Picker({ value, onChange, options, placeholder }: {
               {filtered.map((o) => (
                 <button key={o} type="button" onClick={() => { onChange(o); close(); }} title={o}
                   style={{ height: 72, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center',
-                    padding: 6, borderRadius: 8, cursor: 'pointer', lineHeight: 1.15,
+                    padding: 6, borderRadius: 2, cursor: 'pointer', lineHeight: 1.15,
                     border: o === value ? '2px solid #7c5cff' : '1px solid #2c2c38',
                     background: o === value ? 'rgba(124,92,255,.22)' : '#1c1c24', color: '#e8e8ee', fontSize: 12 }}>
                   {short(o)}
@@ -136,6 +139,7 @@ export default function CustomItemsSection() {
   const [enchList, setEnchList] = useState<string[]>([]);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [deliveryStatus, setDeliveryStatus] = useState('');
   const [packMsg, setPackMsg] = useState('');
   const [building, setBuilding] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -194,15 +198,34 @@ export default function CustomItemsSection() {
   }
   function insertHex(hex: string) { insertCode('&#' + hex.replace('#', '').toUpperCase()); }
 
+  async function insertPlayerHead() {
+    if (!headTag.trim()) return;
+    setError('');
+    try {
+      const pseudo = await resolvePlayerInput(headTag);
+      insertCode(`[*playerhead name="${pseudo}"]`);
+    } catch (error) {
+      setError((error as Error).message);
+    }
+  }
+
   async function give() {
-    setSaving(true); setError('');
+    setSaving(true);
+    setError('');
+    setDeliveryStatus('');
     const loreLines = lore.split('\n').map((s) => s.trim()).filter(Boolean);
-    const r = await fetch('/api/custom-items', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ item, name, lore: loreLines, enchants: enchants.filter((e) => e.id.trim()), target, head, glint, rarity, texture: pixelMode ? pixelTextureDataUrl() : null }),
-    });
-    setSaving(false);
-    if (r.ok) { setError(''); } else setError((await r.json().catch(() => ({}))).error || 'Échec.');
+    try {
+      const response = await fetch('/api/custom-items', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ item, name, lore: loreLines, enchants: enchants.filter((e) => e.id.trim()), target, head, glint, rarity, texture: pixelMode ? pixelTextureDataUrl() : null }),
+      });
+      if (response.ok) setDeliveryStatus('Objet placé dans la file de livraison en jeu.');
+      else setError((await response.json().catch(() => ({}))).error ?? 'Échec de l’envoi.');
+    } catch {
+      setError('Impossible de contacter le serveur.');
+    } finally {
+      setSaving(false);
+    }
   }
 
   /** (Re)construit le resource pack EmeriaItems depuis toutes les textures pixel + le publie au launcher. */
@@ -246,36 +269,15 @@ export default function CustomItemsSection() {
         couleurs que tu veux (HEX), puis donne-le. L’item arrive en jeu dès que le joueur est en ligne.
       </p>
 
-      <div className="lchr-card" style={{ marginBottom: 16 }}>
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-          <button type="button" className="btn" onClick={rebuildPack} disabled={building}
-            style={building ? { opacity: 0.7, cursor: 'wait' } : undefined}>
-            {building ? 'Construction…' : "Reconstruire le pack d'items"}
-          </button>
-          <span style={{ fontSize: 12, color: muted }}>
-            {packMsg || 'Republie le resource pack EmeriaItems (dessins pixel + pancartes). À faire après avoir créé/modifié un item pixel. Les joueurs le reçoivent au prochain lancement du launcher.'}
-          </span>
-        </div>
-        {(building || progress === 100) && (
-          <div style={{ marginTop: 10 }}>
-            <div style={{ height: 8, borderRadius: 999, background: 'rgba(255,255,255,.08)', overflow: 'hidden' }}>
-              <div style={{ height: '100%', width: `${progress}%`, borderRadius: 999,
-                background: progress === 100 ? '#43A047' : '#FFAA00', transition: 'width .3s ease' }} />
-            </div>
-            <div style={{ fontSize: 11, color: muted, marginTop: 4 }}>
-              {progress === 100 ? 'Terminé' : `Construction du pack… ${Math.round(progress)}%`}
-            </div>
-          </div>
-        )}
-      </div>
-
+      {deliveryStatus && <p className="site-meta" role="status">{deliveryStatus}</p>}
       {error && (
-        <div style={{ background: 'rgba(220,60,60,.14)', border: '1px solid rgba(220,60,60,.4)', color: '#ffb4b4', padding: '10px 14px', borderRadius: 10, marginBottom: 16 }}>{error}</div>
+        <div style={{ background: 'rgba(220,60,60,.14)', border: '1px solid rgba(220,60,60,.4)', color: '#ffb4b4', padding: '10px 14px', borderRadius: 3, marginBottom: 16 }}>{error}</div>
       )}
 
-      <div className="lchr-card">
-        <h3>Nouvel item</h3>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 10 }}>
+      <div className="custom-items-grid">
+        <div className="lchr-card" style={{ marginBottom: 0 }}>
+          <h3>Nouvel item</h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 10 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             <span style={{ fontSize: 13, fontWeight: 700 }}>Item — <span style={{ color: muted, fontWeight: 400 }}>{items.length ? `${items.length} détectés` : 'liste vide (démarre le serveur une fois)'}</span></span>
             <div style={{ display: 'flex', gap: 8 }}>
@@ -314,11 +316,10 @@ export default function CustomItemsSection() {
 
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <span style={{ color: muted, fontSize: 12 }}>Couleur (insère dans le dernier champ cliqué) :</span>
-            <input type="color" onChange={(e) => insertHex(e.target.value)} defaultValue="#ffaa00"
-              style={{ width: 34, height: 30, borderRadius: 6, border: '1px solid var(--line)', background: 'none', cursor: 'pointer' }} />
+            <XoColorPicker value="#ffaa00" onChange={(hex) => insertHex(hex)} title="Insérer une couleur" />
             {codeBtns.map((c) => (
               <button key={c} type="button" onClick={() => insertCode('&' + c)} title={'&' + c}
-                style={{ width: 30, height: 30, borderRadius: 6, cursor: 'pointer', border: '1px solid var(--line)', background: '#2a2a33', color: '#fff', fontWeight: 700, fontSize: 12 }}>
+                style={{ width: 30, height: 30, borderRadius: 2, cursor: 'pointer', border: '1px solid var(--line)', background: '#2a2a33', color: '#fff', fontWeight: 700, fontSize: 12 }}>
                 {c === 'l' ? 'G' : c === 'o' ? 'I' : c === 'n' ? 'S' : c === 'm' ? 'B' : 'R'}
               </button>
             ))}
@@ -327,26 +328,24 @@ export default function CustomItemsSection() {
           {/* Insertion rapide : badge de grade + tête de joueur (dans le champ cliqué) */}
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <span style={{ color: muted, fontSize: 12 }}>Badge de grade :</span>
-            <select className="btn-sec" defaultValue="" title="Insère le badge du grade"
-              onChange={(e) => { if (e.target.value) { insertCode(`[*banner id="${e.target.value}"]`); e.currentTarget.value = ''; } }}
+            <XoSelect className="btn-sec" value="" title="Insère le badge du grade"
+              onChange={(e) => { if (e.target.value) { insertCode(`[*banner id="${e.target.value}"]`); } }}
               style={{ padding: '6px 10px' }}>
               <option value="">+ Badge…</option>
               {GRADES_LIST.map((g) => <option key={g.key} value={g.key}>{g.label}</option>)}
-            </select>
+            </XoSelect>
             <span style={{ color: muted, fontSize: 12, marginLeft: 6 }}>Tête :</span>
             <input className="btn-sec" value={headTag} onChange={(e) => setHeadTag(e.target.value)}
-              placeholder="pseudo" style={{ padding: '6px 10px', width: 130 }} />
+              placeholder="Minecraft ou EmeriaMC" style={{ padding: '6px 10px', width: 130 }} />
             <button type="button" className="btn-sec" style={{ padding: '6px 12px' }}
-              onClick={() => { const p = headTag.trim(); if (p) insertCode(`[*playerhead name="${p}"]`); }}>+ Tête</button>
+              onClick={insertPlayerHead}>+ Tête</button>
           </div>
 
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <span style={{ color: muted, fontSize: 12 }}>Dégradé (sur le champ cliqué) :</span>
-            <input type="color" value={g1} onChange={(e) => setG1(e.target.value)}
-              style={{ width: 34, height: 30, borderRadius: 6, border: '1px solid var(--line)', background: 'none', cursor: 'pointer' }} />
+            <XoColorPicker value={g1} onChange={setG1} title="Début du dégradé" />
             <span style={{ color: muted }}>→</span>
-            <input type="color" value={g2} onChange={(e) => setG2(e.target.value)}
-              style={{ width: 34, height: 30, borderRadius: 6, border: '1px solid var(--line)', background: 'none', cursor: 'pointer' }} />
+            <XoColorPicker value={g2} onChange={setG2} title="Fin du dégradé" />
             <button type="button" className="btn-sec" style={{ padding: '6px 12px' }} onClick={applyGradient}>Appliquer le dégradé</button>
           </div>
 
@@ -354,11 +353,11 @@ export default function CustomItemsSection() {
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <span style={{ fontSize: 13, fontWeight: 700 }}>Tête de joueur (skin)</span>
               <input className="btn-sec" value={head} onChange={(e) => setHead(e.target.value)}
-                placeholder="pseudo (pour une tête)" style={{ padding: '8px 10px' }} />
+                placeholder="Pseudo Minecraft ou EmeriaMC (tête)" style={{ padding: '8px 10px' }} />
             </label>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <span style={{ fontSize: 13, fontWeight: 700 }}>Rareté</span>
-              <select className="btn-sec" value={rarity} onChange={(e) => setRarity(e.target.value)} style={{ padding: '8px 10px' }}>
+              <XoSelect className="btn-sec" value={rarity} onChange={(e) => setRarity(e.target.value)} style={{ padding: '8px 10px' }}>
                 <option value="">Aucune</option>
                 <option value="uncommon">Peu commun (jaune)</option>
                 <option value="rare">Rare (aqua)</option>
@@ -366,7 +365,7 @@ export default function CustomItemsSection() {
                 <option value="legendary">Légendaire (or)</option>
                 <option value="mythic">Mythique (rose)</option>
                 <option value="collector">Collector (turquoise)</option>
-              </select>
+              </XoSelect>
             </label>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, height: 38 }}>
               <input type="checkbox" checked={glint} onChange={(e) => setGlint(e.target.checked)} />
@@ -374,20 +373,14 @@ export default function CustomItemsSection() {
             </label>
           </div>
 
-          <div style={{ background: '#141018', borderRadius: 10, padding: '12px 14px', fontFamily: '"Courier New",monospace' }}>
-            <div style={{ fontSize: 12, color: muted, marginBottom: 6 }}>Aperçu</div>
-            <div style={{ fontSize: 17 }}>{renderMc(name || '(sans nom)')}</div>
-            {lore.split('\n').filter(Boolean).map((l, i) => <div key={i} style={{ fontSize: 14 }}>{renderMc(l)}</div>)}
-          </div>
-
-          <div style={{ margin: '4px 0 10px' }}>
+          <div style={{ margin: '4px 0 6px' }}>
             <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, fontWeight: 700 }}>
               <input type="checkbox" checked={pixelMode} onChange={(e) => setPixelMode(e.target.checked)} />
               Créer l&apos;item pixel par pixel (16×16)
             </label>
             {pixelMode && (
               <div style={{ marginTop: 10 }}>
-                <div style={{ display: 'grid', gridTemplateColumns: `repeat(${PX_GRID}, 15px)`, gap: 1, width: 'fit-content', background: '#111', padding: 4, borderRadius: 6 }}
+                <div style={{ display: 'grid', gridTemplateColumns: `repeat(${PX_GRID}, 15px)`, gap: 1, width: 'fit-content', background: '#111', padding: 4, borderRadius: 2 }}
                   onMouseLeave={() => undefined}>
                   {pixels.map((c, i) => (
                     <div key={i}
@@ -399,36 +392,277 @@ export default function CustomItemsSection() {
                 <div style={{ display: 'flex', gap: 4, marginTop: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                   {PX_PALETTE.map((p, idx) => (
                     <button key={idx} type="button" onClick={() => setPen(p)} title={p === '' ? 'Gomme' : p}
-                      style={{ width: 24, height: 24, background: p || 'transparent', color: '#fff', border: pen === p ? '2px solid #fff' : '1px solid #0008', borderRadius: 4, cursor: 'pointer', backgroundImage: p ? undefined : 'linear-gradient(45deg,#2226 25%,transparent 25%,transparent 75%,#2226 75%)', backgroundSize: '10px 10px' }}>{p === '' ? '×' : ''}</button>
+                      style={{ width: 24, height: 24, background: p || 'transparent', color: '#fff', border: pen === p ? '2px solid #fff' : '1px solid #0008', borderRadius: 2, cursor: 'pointer', backgroundImage: p ? undefined : 'linear-gradient(45deg,#2226 25%,transparent 25%,transparent 75%,#2226 75%)', backgroundSize: '10px 10px' }}>{p === '' ? '×' : ''}</button>
                   ))}
                   <button type="button" className="btn-sec" style={{ padding: '4px 10px' }} onClick={() => setPixels(Array(PX_GRID * PX_GRID).fill(''))}>Effacer</button>
                 </div>
                 <p style={{ fontSize: 12, color: muted, marginTop: 6 }}>L&apos;item donné affichera ton dessin (via le resource pack EmeriaItems). Le nom, la description et les enchantements s&apos;appliquent quand même.</p>
-                <div style={{ marginTop: 8, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <button type="button" className="btn-sec" onClick={rebuildPack}>Reconstruire le pack d&apos;items</button>
-                  {packMsg && <span style={{ fontSize: 12, color: muted }}>{packMsg}</span>}
-                </div>
-                <p style={{ fontSize: 12, color: muted, marginTop: 4 }}>Après avoir créé des items pixel, clique ici pour (re)publier le pack. Les joueurs le reçoivent au prochain lancement du launcher.</p>
               </div>
             )}
           </div>
+        </div>
+        </div>
 
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-            {pixelMode && !packReady ? (
-              // En mode pixel, le pseudo + "Donner" n'APPARAISSENT qu'après avoir reconstruit le pack
-              // (barre à 100 %). Sinon on donnerait l'item avant que sa texture existe dans le pack.
-              <span style={{ fontSize: 13, color: muted }}>
-                Clique d’abord sur <b>« Reconstruire le pack d’items »</b> (en haut). Quand la barre est à 100 %,
-                le champ pseudo et le bouton <b>« Donner l’item »</b> apparaîtront.
-              </span>
-            ) : (
-              <>
-                <input className="btn-sec" value={target} onChange={(e) => setTarget(e.target.value)}
-                  placeholder="Pseudo du joueur" style={{ padding: '10px 12px', minWidth: 200 }} />
-                <button className="btn-accent" onClick={give} disabled={saving}>
-                  {saving ? '…' : 'Donner l’item'}
-                </button>
-              </>
+        {/* Colonne droite (sticky) : Aperçu Minecraft en direct + Donner l'item + Pack d'items */}
+        <div className="custom-items-aside">
+          <div className="lchr-card" style={{ marginBottom: 0 }}>
+            <h3>Aperçu en jeu</h3>
+          {/* Aperçu authentique Minecraft (slot GUI vanilla + texture 1.21.1 + tooltip pixel) */}
+          {(() => {
+            const RARITY_META: Record<string, { label: string; color: string; borderTop: string; borderBot: string }> = {
+              uncommon: { label: 'PEU COMMUN', color: '#FFFF55', borderTop: '#B8B82E', borderBot: '#5C5C14' },
+              rare: { label: 'RARE', color: '#55FFFF', borderTop: '#2EB8B8', borderBot: '#145C5C' },
+              epic: { label: 'ÉPIQUE', color: '#FF55FF', borderTop: '#A82EB8', borderBot: '#4E145C' },
+              legendary: { label: 'LÉGENDAIRE', color: '#FFAA00', borderTop: '#CC8800', borderBot: '#664400' },
+              mythic: { label: 'MYTHIQUE', color: '#FF55AA', borderTop: '#CC2E7A', borderBot: '#66143D' },
+              collector: { label: 'COLLECTOR', color: '#38E8D2', borderTop: '#25B8A6', borderBot: '#125C53' },
+            };
+            const rMeta = rarity ? RARITY_META[rarity] : null;
+            const roman = (n: number) =>
+              ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] || String(n);
+            const fmtEnchant = (id: string) =>
+              id.replace(/^[^:]+:/, '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+            const hasGlint = glint || enchants.some((e) => e.id);
+            const hasPixels = pixelMode && pixels.some(Boolean);
+            const rawId = (item || 'minecraft:diamond_pickaxe').trim();
+            const isVanilla = rawId.startsWith('minecraft:') || !rawId.includes(':');
+            const shortId = rawId.replace(/^minecraft:/, '');
+            const itemTexUrl = isVanilla
+              ? `https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/1.21.1/assets/minecraft/textures/item/${encodeURIComponent(shortId)}.png`
+              : null;
+            const blockTexUrl = isVanilla
+              ? `https://raw.githubusercontent.com/InventivetalentDev/minecraft-assets/1.21.1/assets/minecraft/textures/block/${encodeURIComponent(shortId)}.png`
+              : null;
+
+            return (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 16,
+                  flexWrap: 'wrap',
+                  padding: '16px 18px',
+                  borderRadius: 2,
+                  background: '#111015',
+                  border: '1px solid rgba(255,255,255,.08)',
+                }}
+              >
+                {/* Cadre d'inventaire Minecraft authentique (#C6C6C6 + slot #8B8B8B) */}
+                <div
+                  style={{
+                    padding: 6,
+                    background: '#C6C6C6',
+                    border: '2px solid #000000',
+                    boxShadow: 'inset 2px 2px 0 #FFFFFF, inset -2px -2px 0 #555555',
+                    imageRendering: 'pixelated',
+                  }}
+                >
+                  <div
+                    style={{
+                      position: 'relative',
+                      width: 52,
+                      height: 52,
+                      background: '#8B8B8B',
+                      borderTop: '2px solid #373737',
+                      borderLeft: '2px solid #373737',
+                      borderRight: '2px solid #FFFFFF',
+                      borderBottom: '2px solid #FFFFFF',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {hasPixels ? (
+                      <div
+                        style={{
+                          display: 'grid',
+                          gridTemplateColumns: `repeat(${PX_GRID}, 3px)`,
+                          width: PX_GRID * 3,
+                          height: PX_GRID * 3,
+                          imageRendering: 'pixelated',
+                        }}
+                      >
+                        {pixels.map((c, i) => (
+                          <div key={i} style={{ width: 3, height: 3, background: c || 'transparent' }} />
+                        ))}
+                      </div>
+                    ) : head.trim() ? (
+                      <img
+                        src={`https://mc-heads.net/avatar/${encodeURIComponent(head.trim())}/40`}
+                        alt={head.trim()}
+                        width={40}
+                        height={40}
+                        style={{ imageRendering: 'pixelated' }}
+                      />
+                    ) : itemTexUrl ? (
+                      <img
+                        src={itemTexUrl}
+                        alt={shortId}
+                        width={40}
+                        height={40}
+                        style={{ imageRendering: 'pixelated' }}
+                        onError={(e) => {
+                          const img = e.currentTarget;
+                          if (blockTexUrl && img.dataset.fallback !== '1') {
+                            img.dataset.fallback = '1';
+                            img.src = blockTexUrl;
+                          } else {
+                            img.style.display = 'none';
+                          }
+                        }}
+                      />
+                    ) : (
+                      <span
+                        style={{
+                          fontSize: 10,
+                          fontFamily: 'var(--font-mc), monospace',
+                          color: '#FFFFFF',
+                          textShadow: '1px 1px 0 #373737',
+                          textAlign: 'center',
+                          padding: 2,
+                        }}
+                      >
+                        {shortId.slice(0, 10)}
+                      </span>
+                    )}
+
+                    {/* Reflet d'enchantement violet Minecraft */}
+                    {hasGlint && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          background:
+                            'linear-gradient(135deg, rgba(168,85,247,0.34) 0%, rgba(192,132,252,0.12) 45%, rgba(124,58,237,0.38) 100%)',
+                          mixBlendMode: 'screen',
+                          pointerEvents: 'none',
+                        }}
+                      />
+                    )}
+                  </div>
+                </div>
+
+                {/* Tooltip Minecraft vanilla (pixel-perfect) */}
+                <div
+                  style={{
+                    flex: '1 1 260px',
+                    minWidth: 220,
+                    maxWidth: 460,
+                    padding: 2,
+                    background: 'rgba(16, 0, 16, 0.94)',
+                    boxShadow: '0 0 0 2px rgba(16, 0, 16, 0.94), 0 8px 22px rgba(0,0,0,0.6)',
+                  }}
+                >
+                  <div
+                    style={{
+                      padding: '8px 11px',
+                      border: '2px solid transparent',
+                      borderImage: `linear-gradient(180deg, ${rMeta ? rMeta.borderTop : '#5000FF'} 0%, ${rMeta ? rMeta.borderBot : '#28007F'} 100%) 1`,
+                      background: 'rgba(16, 0, 16, 0.94)',
+                      fontFamily: 'var(--font-mc), "Courier New", monospace',
+                      letterSpacing: '0.03em',
+                      lineHeight: 1.35,
+                      textShadow: '2px 2px 0 #1c1c1c',
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontSize: 17,
+                        fontWeight: 500,
+                        color: rMeta ? rMeta.color : '#FFFFFF',
+                        marginBottom: enchants.some((e) => e.id) || lore.trim() || rMeta ? 4 : 0,
+                      }}
+                    >
+                      {renderMc(name || '(sans nom)')}
+                    </div>
+
+                    {enchants.filter((e) => e.id).length > 0 && (
+                      <div style={{ marginBottom: 4 }}>
+                        {enchants
+                          .filter((e) => e.id)
+                          .map((e, i) => (
+                            <div key={i} style={{ fontSize: 15, color: '#AAAAAA' }}>
+                              {fmtEnchant(e.id)} {roman(e.lvl)}
+                            </div>
+                          ))}
+                      </div>
+                    )}
+
+                    {lore.split('\n').filter(Boolean).length > 0 && (
+                      <div style={{ marginBottom: rMeta ? 6 : 2 }}>
+                        {lore
+                          .split('\n')
+                          .filter(Boolean)
+                          .map((l, i) => (
+                            <div key={i} style={{ fontSize: 15, color: '#AA00AA', fontStyle: 'italic' }}>
+                              {renderMc(l)}
+                            </div>
+                          ))}
+                      </div>
+                    )}
+
+                    {(rMeta || glint) && (
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
+                        {rMeta && (
+                          <span style={{ fontSize: 13, fontWeight: 700, color: rMeta.color }}>
+                            {rMeta.label}
+                          </span>
+                        )}
+                        {glint && (
+                          <span style={{ fontSize: 13, color: '#C084FC' }}>✦ COLLECTOR</span>
+                        )}
+                      </div>
+                    )}
+
+                    <div style={{ fontSize: 13, color: '#555555', marginTop: 4, textShadow: '1px 1px 0 #151515' }}>
+                      {rawId}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+
+            <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--border, rgba(255,255,255,.1))' }}>
+              <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>Envoyer l&apos;item en jeu</div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                {pixelMode && !packReady ? (
+                  <span style={{ fontSize: 12.5, color: muted }}>
+                    Clique d&apos;abord sur <b>« Reconstruire le pack d&apos;items »</b> ci-dessous. Une fois à 100 %, le bouton <b>« Donner l&apos;item »</b> apparaîtra.
+                  </span>
+                ) : (
+                  <>
+                    <input className="btn-sec" value={target} onChange={(e) => setTarget(e.target.value)}
+                      placeholder="Pseudo Minecraft ou EmeriaMC" style={{ padding: '9px 12px', flex: '1 1 160px', minWidth: 0 }} />
+                    <button className="btn-accent" onClick={give} disabled={saving}>
+                      {saving ? '…' : 'Donner l’item'}
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="lchr-card" style={{ marginBottom: 0 }}>
+            <h3>Pack d&apos;items (EmeriaItems)</h3>
+            <p style={{ fontSize: 12, color: muted, margin: '0 0 12px', lineHeight: 1.45 }}>
+              {packMsg || 'Republie le resource pack EmeriaItems (dessins pixel + pancartes). À faire après avoir créé/modifié un item pixel.'}
+            </p>
+            <button type="button" className="btn-accent" onClick={rebuildPack} disabled={building}
+              style={{ width: '100%', ...(building ? { opacity: 0.7, cursor: 'wait' } : {}) }}>
+              {building ? 'Construction…' : "Reconstruire le pack d'items"}
+            </button>
+            {(building || progress === 100) && (
+              <div style={{ marginTop: 10 }}>
+                <div style={{ height: 8, borderRadius: 2, background: 'rgba(255,255,255,.08)', overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: `${progress}%`, borderRadius: 2,
+                    background: progress === 100 ? '#43A047' : '#FFAA00', transition: 'width .3s ease' }} />
+                </div>
+                <div style={{ fontSize: 11, color: muted, marginTop: 4 }}>
+                  {progress === 100 ? 'Terminé' : `Construction du pack… ${Math.round(progress)}%`}
+                </div>
+              </div>
             )}
           </div>
         </div>

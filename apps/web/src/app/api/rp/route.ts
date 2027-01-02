@@ -1,3 +1,4 @@
+import { resolveMinecraftPseudo } from '@/lib/playerIdentity';
 import { NextResponse } from 'next/server';
 import { requireRp } from '@/lib/guard';
 import { listRp, createRp, findActiveRp, setRpGrades, queueRpAction, cleanRpGrades } from '@/lib/rp';
@@ -16,13 +17,15 @@ export async function GET() {
 export async function POST(req: Request) {
   const g = await requireRp();
   if (g instanceof NextResponse) return g;
-  const { pseudo, discordTag, grades } = await req.json().catch(() => ({}));
-  if (!pseudo || typeof pseudo !== 'string') {
+  const { pseudo: input, discordTag, grades } = await req.json().catch(() => ({}));
+  if (!input || typeof input !== 'string') {
     return NextResponse.json({ error: 'Pseudo requis.' }, { status: 400 });
   }
   const clean = cleanRpGrades(Array.isArray(grades) ? grades : []);
   if (clean.length === 0) return NextResponse.json({ error: 'Choisis au moins un grade RP.' }, { status: 400 });
 
+  const pseudo = await resolveMinecraftPseudo(input);
+  if (pseudo instanceof NextResponse) return pseudo;
   const existing = await findActiveRp(pseudo);
   if (existing) {
     const merged = cleanRpGrades([...existing.grades, ...clean]);

@@ -96,10 +96,16 @@ const exists = (guild: Guild, id: string | null): id is string =>
   !!id && guild.roles.cache.has(id);
 
 async function findMember(guild: Guild, tag: string): Promise<GuildMember | null> {
-  const res = await guild.members.fetch({ query: tag, limit: 10 }).catch(() => null);
+  const identifier = tag.trim().replace(/^@/, '');
+  if (/^\d{17,20}$/.test(identifier)) {
+    return guild.members.fetch(identifier).catch(() => null);
+  }
+  const query = identifier.replace(/#\d{4}$/, '');
+  if (!query) return null;
+  const res = await guild.members.fetch({ query, limit: 10 }).catch(() => null);
   if (!res) return null;
-  const low = tag.toLowerCase();
-  return res.find((m) => m.user.username.toLowerCase() === low) ?? null;
+  const match = identifier.toLowerCase();
+  return res.find((m) => (query === identifier ? m.user.username : m.user.tag).toLowerCase() === match) ?? null;
 }
 
 /** IDs de rôle possibles d'un grade, tous serveurs confondus (principal + staff). */
@@ -344,10 +350,13 @@ async function reconcileGuildRoles(guild: Guild, member: GuildMember, a: Pending
     for (const tag of desiredTagRoles(a.grades)) if (exists(guild, tag)) desired.add(tag);
   }
 
-  // Rôles gérés par la Gestion Staff (jamais fonda/co-fonda) → on réconcilie
+  // Les rôles fondateurs ne sont retirés que si la modification les a explicitement retirés de la fiche.
+  const removedFounderGrades = a.actor_grade === 'fondateur' && a.type.startsWith('staff.apply.remove.')
+    ? a.type.slice('staff.apply.remove.'.length).split('.')
+    : [];
   const managed = [
     ...Object.values(ALL_GRADES)
-      .filter((g) => g.key !== 'fondateur' && g.key !== 'cofondateur')
+      .filter((g) => !isFounderTier(g.key) || removedFounderGrades.includes(g.key))
       .flatMap((g) => allRoleIdsForGrade(g.key)),
     STAFF_ROLE_ID,
     RESP_PLUS_ROLE_ID,
@@ -379,7 +388,7 @@ async function setNick(member: GuildMember, nick: string): Promise<void> {
 /** Messages automatiques de rank / départ (taverne + général staff) */
 async function announceStaffChange(client: Client, a: PendingAction): Promise<void> {
   // Apply : on n'annonce que sur une promotion/création (pas un simple retrait de grade)
-  if (a.type === 'staff.apply' && !a.announce) return;
+  if (a.type.startsWith('staff.apply') && !a.announce) return;
   const pseudo = a.minecraft_pseudo;
   const taverne = await client.channels.fetch(CHANNELS.taverne).catch(() => null);
   const staffCh = await client.channels.fetch(CHANNELS.generalStaff).catch(() => null);

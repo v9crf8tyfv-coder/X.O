@@ -1,5 +1,7 @@
 'use client';
 
+import XoSelect from '@/components/XoSelect';
+import { uiAlert, uiConfirm } from '@/lib/uiDialog';
 import { useEffect, useState } from 'react';
 
 interface Bug {
@@ -64,8 +66,8 @@ export default function GestionBugSection() {
     try {
       const r = await fetch('/api/bugs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, ...body }) });
       const j = await r.json();
-      if (!r.ok) alert(j.error || 'Échec.');
-    } catch { alert('Échec réseau.'); }
+      if (!r.ok) void uiAlert(j.error || 'Échec.');
+    } catch { void uiAlert('Échec réseau.'); }
     setBusy(0); setDeliverId(0); setImp('');
     load();
   }
@@ -111,10 +113,10 @@ export default function GestionBugSection() {
                     <div className="gb-locked">Verrouillé</div>
                   ) : deliverId === b.id ? (
                     <div className="gb-actions">
-                      <select className="gb-sel" value={imp} onChange={(e) => setImp(e.target.value)}>
+                      <XoSelect className="gb-sel" value={imp} onChange={(e) => setImp(e.target.value)}>
                         <option value="">Importance du bug (= récompense)…</option>
                         {Object.keys(IMP).map((k) => <option key={k} value={k}>{IMP[k].label} · {IMP[k].amount}$</option>)}
-                      </select>
+                      </XoSelect>
                       <button className="gb-btn ok" disabled={!imp || busy === b.id} onClick={() => act(b.id, { action: 'deliver', importance: imp })}>Confirmer l’application</button>
                       <button className="gb-btn" onClick={() => { setDeliverId(0); setImp(''); }}>Annuler</button>
                     </div>
@@ -132,7 +134,7 @@ export default function GestionBugSection() {
                         <button className="gb-btn ok" onClick={() => { setDeliverId(b.id); setImp(''); }}>Appliquer en jeu</button>
                       )}
                       {b.status !== 0 && (
-                        <button className="gb-btn rej" disabled={busy === b.id} onClick={() => { if (confirm('Refuser ce bug ?')) act(b.id, { action: 'reject' }); }}>
+                        <button className="gb-btn rej" disabled={busy === b.id} onClick={async () => { if (await uiConfirm('Refuser ce bug ?')) act(b.id, { action: 'reject' }); }}>
                           Refuser
                         </button>
                       )}

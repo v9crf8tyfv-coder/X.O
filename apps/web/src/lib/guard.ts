@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
-import { getGrade, GRADES, ALL_GRADES, OPRESP_RP_KEY, panelLevel } from '@xo/shared';
+import { getGrade, GRADES, ALL_GRADES, OPRESP_RP_KEY, panelLevel, isFounderTier } from '@xo/shared';
 import { getCurrentAccount } from './auth';
+import { canOpenPanelSection, hasPanelAccess, panelRoleFor } from './panelPermissions';
+import { readPanelAccess } from './panelAccess';
 import { isSiteBlocked } from './siteLock';
 import type { Account } from './accounts';
 
@@ -9,31 +11,39 @@ export const SUPERMODO_LEVEL = GRADES.supermodo.level;
 export const RESP_LEVEL = GRADES.responsable.level;
 export const FOUNDER_LEVEL = GRADES.cofondateur.level;
 
-/** Peut accéder à la gestion RP : responsable et + OU porteur du grade OPResp.RP. */
-export function canManageRp(account: Account): boolean {
-  const level = getGrade(account.site_grade).level;
-  return level >= RESP_LEVEL || (account.site_grades ?? []).includes(OPRESP_RP_KEY);
-}
+type PanelGuard = { account: Account } | NextResponse;
 
-/** Garde API pour la section RP (resp+ ou OPResp.RP). */
-export async function requireRp(): Promise<{ account: Account } | NextResponse> {
+async function requirePanelAccount(): Promise<PanelGuard> {
   if (await isSiteBlocked()) return NextResponse.json({ error: 'Site verrouillé.' }, { status: 503 });
   const account = await getCurrentAccount();
   if (!account) return NextResponse.json({ error: 'Non connecté.' }, { status: 401 });
-  if (!canManageRp(account)) return NextResponse.json({ error: 'Accès refusé.' }, { status: 403 });
-  return { account };
+  const panelGrade = panelRoleFor(account.site_grade, account.site_grades);
+  if (!account.emeria_account_id || !account.emeria_mc_uuid || !hasPanelAccess(panelGrade)) {
+    return NextResponse.json({ error: 'Compte Microsoft lié et grade autorisé requis.' }, { status: 403 });
+  }
+  return { account: { ...account, site_grade: panelGrade } };
 }
 
-/**
- * Un manager (de niveau `managerLevel`) peut-il attribuer/retirer le grade `g`
- * dans la Gestion Staff ? Règle : strictement en dessous de son niveau, jamais
- * fonda/co-fonda. (=> responsable réservé aux fondateurs, resp ne touche pas resp.)
- */
-export function canAssignGrade(g: string, managerLevel: number): boolean {
-  if (g === 'fondateur' || g === 'cofondateur') return false;
-  if (!ALL_GRADES[g]) return false;
-  return getGrade(g).level < managerLevel;
+export async function requirePanelSection(section: string): Promise<PanelGuard> {
+  const g = await requirePanelAccount();
+  if (g instanceof NextResponse) return g;
+  const access = section === 'fond' ? await readPanelAccess() : {};
+  if (!canOpenPanelSection(section, g.account.site_grade, access)
+      && !(section === 'rp' && g.account.site_grades.includes(OPRESP_RP_KEY))) {
+    return NextResponse.json({ error: 'Accès refusé.' }, { status: 403 });
+  }
+  return g;
 }
+
+export function canManageRp(account: Account): boolean {
+  return canOpenPanelSection('rp', account.site_grade) || account.site_grades.includes(OPRESP_RP_KEY);
+}
+
+export async function requireRp(): Promise<PanelGuard> {
+  return requirePanelSection('rp');
+}
+
+export { canAssignGrade } from './staffGradePolicy';
 
 /**
  * Garde pour les routes API : vérifie la connexion + le niveau de grade.
@@ -42,13 +52,9 @@ export function canAssignGrade(g: string, managerLevel: number): boolean {
 export async function requireLevel(
   minLevel: number,
 ): Promise<{ account: Account } | NextResponse> {
-  if (await isSiteBlocked()) {
-    return NextResponse.json({ error: 'Site verrouillé.' }, { status: 503 });
-  }
-  const account = await getCurrentAccount();
-  if (!account) {
-    return NextResponse.json({ error: 'Non connecté.' }, { status: 401 });
-  }
+  const g = await requirePanelAccount();
+  if (g instanceof NextResponse) return g;
+  const { account } = g;
   // Accès panel : le Super-Modo compte comme Admin (panelLevel).
   const level = panelLevel(account.site_grade);
   if (level < minLevel) {
@@ -65,13 +71,9 @@ export async function requireLevel(
 export async function requireRealLevel(
   minLevel: number,
 ): Promise<{ account: Account } | NextResponse> {
-  if (await isSiteBlocked()) {
-    return NextResponse.json({ error: 'Site verrouillé.' }, { status: 503 });
-  }
-  const account = await getCurrentAccount();
-  if (!account) {
-    return NextResponse.json({ error: 'Non connecté.' }, { status: 401 });
-  }
+  const g = await requirePanelAccount();
+  if (g instanceof NextResponse) return g;
+  const { account } = g;
   if (getGrade(account.site_grade).level < minLevel) {
     return NextResponse.json({ error: 'Accès refusé.' }, { status: 403 });
   }
@@ -88,7 +90,7 @@ export async function requireRealLevel(
 export function simViewerGrade(account: Account, req: Request): string {
   try {
     const sim = new URL(req.url).searchParams.get('sim');
-    if (sim && account.is_founder_chief && ALL_GRADES[sim]) return sim;
+    if (sim && isFounderTier(account.site_grade) && Object.hasOwn(ALL_GRADES, sim)) return sim;
   } catch {
     /* URL invalide : grade réel */
   }

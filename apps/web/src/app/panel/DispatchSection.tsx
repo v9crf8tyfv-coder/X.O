@@ -73,7 +73,7 @@ export default function DispatchSection({ myGrades, isAdmin }: { myGrades: strin
         <p style={{ color: 'var(--muted, #8a8f98)' }}>Tu n&apos;as aucun côté à dispatcher.</p>
       ) : (
         <>
-          <label style={{ fontSize: 13, fontWeight: 700 }}>Pseudo Discord du staff</label>
+          <label style={{ fontSize: 13, fontWeight: 700 }}>Pseudo Minecraft, EmeriaMC ou Discord du staff</label>
           <input
             className="btn-sec"
             value={tag}
@@ -104,7 +104,7 @@ export default function DispatchSection({ myGrades, isAdmin }: { myGrades: strin
             Donne ou retire le grade affilié (créateur de contenu restreint) à un joueur. En jeu, le
             joueur bascule lui-même entre mode joueur et mode affilié avec /afon et /afoff.
           </p>
-          <label style={{ fontSize: 13, fontWeight: 700 }}>Pseudo Minecraft du joueur</label>
+          <label style={{ fontSize: 13, fontWeight: 700 }}>Pseudo Minecraft ou EmeriaMC du joueur</label>
           <input
             className="btn-sec"
             value={afPseudo}

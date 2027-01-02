@@ -1,5 +1,7 @@
 import { db } from '@xo/db';
-import { highestGrade } from './accounts';
+import { findById, highestGrade, type Account } from './accounts';
+import { getGrade } from '@xo/shared';
+import { canAssignGrade } from './staffGradePolicy';
 import { syncGradeToGame, resetGradeInGame } from './luckpermsSync';
 
 export interface StaffRecord {
@@ -17,22 +19,31 @@ export interface Staff {
   site_username: string | null;
   grades: string[];
   is_absent: boolean;
+  protected_chief?: boolean;
   records: StaffRecord[];
 }
 
 /** Liste des staffs actifs, avec leurs dossiers (warns/blames/notes) */
 export async function listStaff(): Promise<Staff[]> {
   const staff = await db()<Omit<Staff, 'records'>[]>`
-    select id, pseudo, discord_tag, site_username, grades, is_absent
-    from staff where active = true
-    order by created_at asc
+    select s.id::text as id, s.pseudo, s.discord_tag, s.site_username, s.grades, s.is_absent,
+           exists (
+             select 1 from accounts a
+             left join site_accounts sa on sa.id = a.emeria_account_id
+             where a.is_founder_chief and (
+               lower(coalesce(sa.username, a.username)) = lower(s.site_username)
+               or lower(coalesce(sa.mc_name, a.minecraft_pseudo)) = lower(s.pseudo)
+             )
+           ) as protected_chief
+    from staff s where s.active = true
+    order by s.created_at asc
   `;
   if (staff.length === 0) return [];
   const ids = staff.map((s) => s.id);
   const records = await db()<(StaffRecord & { staff_id: string })[]>`
-    select id, staff_id, type, reason, issued_by,
+    select id::text as id, staff_id::text as staff_id, type, reason, issued_by,
            to_char(created_at at time zone 'Europe/Paris', 'DD/MM/YYYY HH24:MI') as created_at
-    from staff_records where staff_id = any(${ids}) order by created_at desc
+    from staff_records where staff_id::text = any(${ids}::text[]) order by created_at desc
   `;
   return staff.map((s) => ({
     ...s,
@@ -40,12 +51,20 @@ export async function listStaff(): Promise<Staff[]> {
   }));
 }
 
+export async function countRemovedStaff(): Promise<number> {
+  const [row] = await db()<{ count: number }[]>`
+    select count(*)::int as count from staff where active = false
+  `;
+  return row.count;
+}
+
 /** Cherche un staff actif par tag Discord OU pseudo (pour éviter les doublons) */
-export async function findActiveStaff(discordTag: string, pseudo: string): Promise<Staff | null> {
+export async function findActiveStaff(discordTag: string, pseudo: string, excludeId?: string): Promise<Staff | null> {
   const rows = await db()<Omit<Staff, 'records'>[]>`
-    select id, pseudo, discord_tag, site_username, grades, is_absent
+    select id::text as id, pseudo, discord_tag, site_username, grades, is_absent
     from staff
     where active = true
+      and id::text is distinct from ${excludeId ?? null}::text
       and (lower(discord_tag) = lower(${discordTag}) or lower(pseudo) = lower(${pseudo}))
     limit 1
   `;
@@ -55,23 +74,34 @@ export async function findActiveStaff(discordTag: string, pseudo: string): Promi
 export async function createStaff(params: {
   minecraftPseudo: string;
   discordTag: string;
+  discordId?: string;
   siteUsername: string | null;
   grades: string[];
 }): Promise<Staff> {
   const primary = highestGrade(params.grades);
   const rows = await db()<Omit<Staff, 'records'>[]>`
-    insert into staff (pseudo, discord_tag, site_username, primary_grade, grades)
-    values (${params.minecraftPseudo}, ${params.discordTag}, ${params.siteUsername},
+    insert into staff (pseudo, discord_tag, discord_id, site_username, primary_grade, grades)
+    values (${params.minecraftPseudo}, ${params.discordTag}, ${params.discordId ?? null}, ${params.siteUsername},
             ${primary}, ${params.grades})
-    returning id, pseudo, discord_tag, site_username, grades, is_absent
+    returning id::text as id, pseudo, discord_tag, site_username, grades, is_absent
   `;
   return { ...rows[0]!, records: [] };
 }
 
 /** Met à jour les grades d'un staff (recalcule primary_grade) */
-export async function setStaffGrades(id: string, grades: string[]): Promise<void> {
+export async function setStaffGrades(
+  id: string,
+  grades: string[],
+  identity?: { username: string; discordId?: string },
+): Promise<void> {
   const primary = highestGrade(grades);
-  await db()`update staff set grades = ${grades}, primary_grade = ${primary} where id = ${id}`;
+  await db()`
+    update staff
+    set grades = ${grades}, primary_grade = ${primary},
+        site_username = coalesce(${identity?.username ?? null}, site_username),
+        discord_id = coalesce(${identity?.discordId ?? null}, discord_id)
+    where id = ${id}
+  `;
 }
 
 /** Met à jour les INFOS d'une carte staff (pseudo IG, tag Discord, compte site). */
@@ -82,16 +112,17 @@ export async function updateStaffInfo(
   await db()`
     update staff
     set pseudo = ${info.pseudo},
+        discord_id = case when lower(discord_tag) = lower(${info.discordTag}) then discord_id else null end,
         discord_tag = ${info.discordTag},
         site_username = ${info.siteUsername}
-    where id = ${id} and active = true
+    where id::text = ${id} and active = true
   `;
 }
 
 export async function getStaff(id: string): Promise<Staff | null> {
   const rows = await db()<Omit<Staff, 'records'>[]>`
-    select id, pseudo, discord_tag, site_username, grades, is_absent
-    from staff where id = ${id} and active = true
+    select id::text as id, pseudo, discord_tag, site_username, grades, is_absent
+    from staff where id::text = ${id} and active = true
   `;
   if (!rows[0]) return null;
   const records = await db()<StaffRecord[]>`
@@ -122,7 +153,7 @@ export async function deleteRecord(recordId: string): Promise<void> {
 export async function removeStaff(id: string): Promise<Staff | null> {
   const rows = await db()<Omit<Staff, 'records'>[]>`
     update staff set active = false, removed_at = now()
-    where id = ${id} returning id, pseudo, discord_tag, site_username, grades, is_absent
+    where id = ${id} returning id::text as id, pseudo, discord_tag, site_username, grades, is_absent
   `;
   // Carte staff retirée -> on efface aussi son temps de jeu (les fonda ne sont pas des cartes staff)
   if (rows[0]) {
@@ -141,12 +172,70 @@ export function isProtected(name: string | null | undefined): boolean {
   return !!name && PROTECTED.includes(name.toLowerCase());
 }
 
-export async function syncSiteAccess(siteUsername: string | null, grades: string[]): Promise<void> {
-  if (!siteUsername || isProtected(siteUsername)) return; // proprio jamais deranké
+export async function canManageStaffIdentity(
+  actor: Account,
+  siteUsername: string | null | undefined,
+  pseudo: string,
+): Promise<boolean> {
+  if (isProtected(siteUsername) || isProtected(pseudo)) return false;
+  const rows = await db()<{ id: string }[]>`
+    select distinct a.id from accounts a
+    left join site_accounts sa on sa.id = a.emeria_account_id
+      or (a.emeria_account_id is null and sa.xo_account_id = a.id)
+    where (sa.id is not null or a.emeria_account_id is null)
+      and (
+        lower(coalesce(sa.username, a.username)) = lower(${siteUsername ?? null})
+        or lower(coalesce(sa.mc_name, a.minecraft_pseudo)) = lower(${pseudo})
+      )
+  `;
+  const targets = await Promise.all(rows.map(({ id }) => findById(id)));
+  return targets.every((target) => target && !target.is_founder_chief
+    && target.site_grades.filter((grade) => grade === 'fondateur' || grade === 'cofondateur')
+      .every((grade) => canAssignGrade(grade, getGrade(actor.site_grade).level, actor.is_founder_chief)));
+}
+
+/** Synchronise les grades secondaires du fondateur principal sans changer son statut. */
+export async function setOwnFounderAccess(id: string, grades: string[]): Promise<void> {
+  const withFounder = [...new Set(['fondateur', ...grades])];
+  await db()`
+    update accounts set site_grades = ${withFounder}, site_grade = 'fondateur', panel_access_override = null
+    where id = ${id} and is_founder_chief and site_grade = 'fondateur'
+  `;
+}
+
+export async function syncSiteAccess(
+  siteUsername: string | null,
+  grades: string[],
+  minecraftPseudo: string | undefined,
+  actor: Account,
+): Promise<void> {
+  if (!siteUsername && minecraftPseudo) {
+    const matches = await db()<{ username: string }[]>`
+      select username from site_accounts where lower(mc_name) = lower(${minecraftPseudo}) limit 2
+    `;
+    if (matches.length === 1) siteUsername = matches[0].username;
+  }
+  if (!siteUsername || isProtected(siteUsername)) return;
   const primary = highestGrade(grades);
   await db()`
-    update accounts set site_grades = ${grades}, site_grade = ${primary}
-    where lower(username) = lower(${siteUsername})
+    update accounts a set site_grades = ${grades}, site_grade = ${primary}, panel_access_override = null
+    where not a.is_founder_chief
+    and (a.site_grade <> 'fondateur' or ${canAssignGrade('fondateur', getGrade(actor.site_grade).level, actor.is_founder_chief)})
+    and (a.site_grade <> 'cofondateur' or ${canAssignGrade('cofondateur', getGrade(actor.site_grade).level, actor.is_founder_chief)})
+    and (exists (
+      select 1 from site_accounts sa
+      where lower(sa.username) = lower(${siteUsername})
+        and (sa.id = a.emeria_account_id or (a.emeria_account_id is null and sa.xo_account_id = a.id))
+    ) or (
+      a.emeria_account_id is null and lower(a.username) = lower(${siteUsername})
+      and not exists (
+        select 1 from site_accounts sa
+        where lower(sa.username) = lower(${siteUsername})
+          and (sa.xo_account_id is not null or exists (
+            select 1 from accounts linked where linked.emeria_account_id = sa.id
+          ))
+      )
+    ))
   `;
 }
 
@@ -156,7 +245,7 @@ export async function syncSiteAccess(siteUsername: string | null, grades: string
  */
 export async function queueAction(params: {
   type: 'staff.apply' | 'staff.remove';
-  discordTag: string;
+  discordTag: string | null | undefined;
   minecraftPseudo: string;
   grades: string[];
   prevGrades?: string[]; // grades AVANT l'action -> whitelist touchée seulement si le statut change
@@ -164,11 +253,20 @@ export async function queueAction(params: {
   actorGrade: string; // son grade site (détermine le salon de surveillance)
   announce?: boolean; // true = poste le message de félicitations (promotion/création)
 }): Promise<void> {
-  await db()`
-    insert into pending_actions (type, discord_tag, minecraft_pseudo, grades, actor, actor_grade, announce)
-    values (${params.type}, ${params.discordTag}, ${params.minecraftPseudo}, ${params.grades},
-            ${params.actor}, ${params.actorGrade}, ${params.announce ?? false})
-  `;
+  const removedFounderGrades = ['fondateur', 'cofondateur'].filter((grade) =>
+    params.prevGrades?.includes(grade) && !params.grades.includes(grade),
+  );
+  const actionType = params.type === 'staff.apply' && removedFounderGrades.length
+    ? `staff.apply.remove.${removedFounderGrades.join('.')}`
+    : params.type;
+  const discordTag = typeof params.discordTag === 'string' ? params.discordTag.trim() : '';
+  if (discordTag) {
+    await db()`
+      insert into pending_actions (type, discord_tag, minecraft_pseudo, grades, actor, actor_grade, announce)
+      values (${actionType}, ${discordTag}, ${params.minecraftPseudo}, ${params.grades},
+              ${params.actor}, ${params.actorGrade}, ${params.announce ?? false})
+    `;
+  }
 
   // Applique AUSSI le grade EN JEU (LuckPerms via MySQL). N'échoue jamais l'action.
   try {

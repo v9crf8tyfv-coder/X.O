@@ -15,7 +15,7 @@ create table if not exists accounts (
   username        text not null unique,              -- pseudo de connexion au SITE
   password_hash   text not null,                     -- hash bcrypt/argon2 — jamais en clair
   minecraft_pseudo text,                             -- pseudo Minecraft (obligatoire à l'inscription) — lien vers l'IG
-  -- Grade d'ACCÈS AU SITE (attribué via "Gestion Site" par les fonda).
+  -- Grade d’accès hérité de la fiche staff.
   -- site_grade = grade principal (le plus haut) ; site_grades = tous les rôles.
   -- 'joueur' / tableau vide = aucun accès au panel.
   site_grade      text not null default 'joueur',
@@ -23,6 +23,7 @@ create table if not exists accounts (
   is_founder_chief boolean not null default false,   -- la couronne "fonda chef" (1 seul)
   avatar_url      text,                              -- photo de profil (Supabase Storage)
   -- liens optionnels vers les autres identités
+  emeria_account_id bigint,                         -- -> site_accounts.id
   linked_staff_id uuid,                              -- -> staff.id si ce compte est un staff
   created_at      timestamptz not null default now(),
   last_login_at   timestamptz
@@ -149,3 +150,6 @@ create index if not exists idx_records_staff on staff_records(staff_id);
 create index if not exists idx_sanctions_target on sanctions(target_pseudo);
 create index if not exists idx_absences_status on absences(status);
 create index if not exists idx_surv_category on surveillance_logs(category, created_at desc);
+
+-- Accès exceptionnel au panel, indépendant des grades de la fiche staff.
+alter table accounts add column if not exists panel_access_override jsonb;

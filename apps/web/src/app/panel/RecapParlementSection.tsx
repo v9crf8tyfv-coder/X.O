@@ -1,9 +1,12 @@
 'use client';
 
+import { resolvePlayerInput } from '@/lib/resolvePlayerInput';
+import XoSelect from '@/components/XoSelect';
+import { uiAlert } from '@/lib/uiDialog';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 
 /**
- * Récap Parlement — plaque éditable (DA Emeria), version panel.
+ * Récap Assemblée — plaque éditable (DA Emeria), version panel.
  * - « + Rank » / « + Dérank » ouvrent une fenêtre (pseudo + grade + section) ;
  *   le membre est ajouté et trié automatiquement selon la hiérarchie (RP en dernier).
  * - Clique une ligne pour la modifier ou la supprimer (même fenêtre).
@@ -15,12 +18,12 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 
 type GradeKey =
   | 'fonda' | 'cofonda' | 'respo' | 'dev' | 'admin' | 'supermodo'
-  | 'modo' | 'buildeur' | 'com' | 'beta' | 'joueur' | 'rp';
+  | 'modo_x' | 'modo' | 'buildeur' | 'modo_test' | 'com' | 'beta' | 'joueur' | 'rp';
 
 // Ordre = hiérarchie. RP volontairement en dernier.
 const GRADE_ORDER: [GradeKey, string][] = [
   ['fonda', 'Fonda'], ['cofonda', 'Co-Fonda'], ['respo', 'Respo'], ['dev', 'Dev'],
-  ['admin', 'Admin'], ['supermodo', 'S.Modo'], ['modo', 'Modo'], ['buildeur', 'Buildeur'],
+  ['admin', 'Admin'], ['supermodo', 'S.Modo'], ['modo_x', 'Modo X'], ['modo', 'Modo'], ['buildeur', 'Buildeur'], ['modo_test', 'Modo Test'],
   ['com', 'Com'], ['beta', 'Béta'], ['joueur', 'Joueur'], ['rp', 'RP'],
 ];
 const PRIORITY: Record<string, number> = {};
@@ -28,7 +31,7 @@ GRADE_ORDER.forEach(([k], i) => { PRIORITY[k] = i; });
 const prio = (g: string) => (g in PRIORITY ? PRIORITY[g] : 99);
 
 const LOGO = '/logos/parlement';
-const badgeSrc = (g: GradeKey) => `${LOGO}/${g}.png`;
+const badgeSrc = (g: GradeKey) => `${LOGO}/${g === 'modo_x' || g === 'modo_test' ? 'modo' : g}.png`;
 
 type Section = 'ranks' | 'deranks';
 interface Member { id: number; pseudo: string; grade: GradeKey; }
@@ -89,6 +92,7 @@ export default function RecapParlementSection() {
     { open: false, editing: null, section: 'ranks' },
   );
   const [mPseudo, setMPseudo] = useState('');
+  const [lookupError, setLookupError] = useState('');
   const [mGrade, setMGrade] = useState<GradeKey>('modo');
   const pseudoRef = useRef<HTMLInputElement>(null);
 
@@ -156,6 +160,7 @@ export default function RecapParlementSection() {
 
   // ---- modal ----
   function openModal(editing: Member | null, section: Section) {
+    setLookupError('');
     setModal({ open: true, editing, section });
     setMPseudo(editing ? editing.pseudo : '');
     setMGrade(editing ? editing.grade : 'modo');
@@ -163,8 +168,15 @@ export default function RecapParlementSection() {
   }
   function closeModal() { setModal((m) => ({ ...m, open: false, editing: null })); }
 
-  function saveModal() {
-    const pseudo = mPseudo.trim() || 'Pseudo';
+  async function saveModal() {
+    setLookupError('');
+    let pseudo: string;
+    try {
+      pseudo = await resolvePlayerInput(mPseudo);
+    } catch (error) {
+      setLookupError((error as Error).message);
+      return;
+    }
     const grade = mGrade;
     const section = modal.section;
     const editing = modal.editing;
@@ -190,8 +202,8 @@ export default function RecapParlementSection() {
   async function download() {
     if (!sheetRef.current) return;
     setBusy(true);
-    try { await exportNode(sheetRef.current, 'recap-parlement', '#ffffff', 2); }
-    catch (e) { alert('Export impossible : ' + (e as Error).message); }
+    try { await exportNode(sheetRef.current, 'recap-assemblee', '#ffffff', 2); }
+    catch (e) { void uiAlert('Export impossible : ' + (e as Error).message); }
     finally { setBusy(false); }
   }
 
@@ -218,9 +230,9 @@ export default function RecapParlementSection() {
 
   return (
     <div style={{ maxWidth: 1680 }}>
-      <h2 className="section-title">DA · Récap Parlement</h2>
+      <h2 className="section-title">DA · Récap Assemblée</h2>
       <p className="section-sub">
-        Plaque éditable du récapitulatif de Parlement. « + Rank » / « + Dérank » ouvrent une fenêtre (pseudo + grade) ;
+        Plaque éditable du récapitulatif de l’Assemblée. « + Rank » / « + Dérank » ouvrent une fenêtre (pseudo + grade) ;
         le classement se fait automatiquement. Clique une ligne pour la modifier. Titres, date et nouveautés s&apos;éditent au clic.
       </p>
 
@@ -243,7 +255,7 @@ export default function RecapParlementSection() {
                   <b>Emeria</b>
                 </div>
                 <div className="rp-mid">
-                  <h1 className="rp-title" contentEditable suppressContentEditableWarning spellCheck={false}>Récapitulatif du Parlement</h1>
+                  <h1 className="rp-title" contentEditable suppressContentEditableWarning spellCheck={false}>Récapitulatif de l’Assemblée</h1>
                 </div>
                 <div className="rp-date" contentEditable suppressContentEditableWarning spellCheck={false}>Jour XX mois</div>
               </div>
@@ -290,7 +302,7 @@ export default function RecapParlementSection() {
         <div className="rp-modal" onClick={(e) => { if (e.target === e.currentTarget) closeModal(); }}>
           <div className="rp-modal-card">
             <h3>{modal.editing ? 'Modifier le membre' : 'Ajouter un membre'}</h3>
-            <label>Pseudo Minecraft</label>
+            <label>Pseudo Minecraft ou EmeriaMC</label>
             <input
               ref={pseudoRef}
               type="text"
@@ -300,10 +312,11 @@ export default function RecapParlementSection() {
               onChange={(e) => setMPseudo(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') saveModal(); }}
             />
+            {lookupError && <p className="form-error">{lookupError}</p>}
             <label>Grade</label>
-            <select value={mGrade} onChange={(e) => setMGrade(e.target.value as GradeKey)}>
+            <XoSelect value={mGrade} onChange={(e) => setMGrade(e.target.value as GradeKey)}>
               {GRADE_ORDER.map(([k, lbl]) => <option key={k} value={k}>{lbl}</option>)}
-            </select>
+            </XoSelect>
             <label>Section</label>
             <div className="rp-seg">
               <button type="button" className={modal.section === 'ranks' ? 'on' : ''} onClick={() => setModal((m) => ({ ...m, section: 'ranks' }))}>Rank</button>

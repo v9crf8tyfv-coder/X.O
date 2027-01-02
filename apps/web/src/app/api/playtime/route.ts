@@ -15,8 +15,8 @@ function canSee(viewerGrade: string, staffGrades: string[]): boolean {
   if (isFounderTier(viewerGrade)) return true;
   const vlvl = getGrade(viewerGrade).level;
   const slvl = topLevel(staffGrades);
-  if (vlvl >= GRADES.responsable.level) return slvl < GRADES.cofondateur.level; // resp: pas fonda/cofonda
-  if (vlvl >= GRADES.admin.level) return slvl < GRADES.responsable.level; // admin: pas resp+
+  if (vlvl >= GRADES.responsable.level) return slvl < GRADES.responsable.level; // resp: pas fonda/cofonda
+  if (vlvl >= GRADES.admin.level) return slvl <= GRADES.admin.level; // admin: pas resp+
   // Super-Modo : voit les staffs strictement INFÉRIEURS à lui (son propre suivi est ajouté à part dans le GET).
   if (vlvl >= GRADES.supermodo.level) return slvl < GRADES.supermodo.level;
   return false;
@@ -68,7 +68,7 @@ export async function GET(req: Request) {
 
   // Grade « vu » : réel, ou simulé si un fondateur chef prévisualise (?sim=<grade>).
   const viewer = simViewerGrade(g.account, req);
-  const simulating = Boolean(url.searchParams.get('sim')) && g.account.is_founder_chief;
+  const simulating = Boolean(url.searchParams.get('sim')) && isFounderTier(g.account.site_grade);
   const selfPseudo = (g.account.minecraft_pseudo ?? '').toLowerCase();
   // On voit TOUJOURS son propre suivi — SAUF en simulation, où « soi » = le fonda (pas le grade
   // prévisualisé) : on s'en tient alors à ce que le grade simulé verrait via canSee. Plus tous les

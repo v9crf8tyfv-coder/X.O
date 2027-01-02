@@ -1,5 +1,7 @@
 'use client';
 
+import { uiAlert } from '@/lib/uiDialog';
+import XoColorPicker from '@/components/XoColorPicker';
 import { useRef, useState, type ReactNode, type CSSProperties } from 'react';
 
 /**
@@ -108,14 +110,14 @@ export default function AffichesSection() {
       a.download = `affiche-emeria-${Date.now()}.png`;
       a.click();
     } catch (e) {
-      alert('Export impossible : ' + (e as Error).message);
+      void uiAlert('Export impossible : ' + (e as Error).message);
     } finally {
       setBusy(false);
     }
   }
 
   const lbl: CSSProperties = { display: 'block', fontSize: 12, color: 'var(--muted,#8a8a94)', margin: '12px 0 4px', fontWeight: 700 };
-  const inp: CSSProperties = { width: '100%', boxSizing: 'border-box', background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 8, color: '#e8e8ec', padding: '8px 10px', font: 'inherit' };
+  const inp: CSSProperties = { width: '100%', boxSizing: 'border-box', background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 2, color: '#e8e8ec', padding: '8px 10px', font: 'inherit' };
   const chip = (on: boolean): CSSProperties => ({ ...inp, width: 'auto', cursor: 'pointer', borderColor: on ? '#7c5cff' : 'rgba(255,255,255,.12)', color: on ? '#fff' : '#aaa' });
   const row: CSSProperties = { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' };
 
@@ -131,7 +133,7 @@ export default function AffichesSection() {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(260px,320px) 1fr', gap: 22, alignItems: 'start' }}>
         {/* Contrôles */}
-        <div style={{ border: '1px solid rgba(255,255,255,.1)', borderRadius: 14, padding: 16, background: 'rgba(255,255,255,.02)' }}>
+        <div style={{ border: '1px solid rgba(255,255,255,.1)', borderRadius: 3, padding: 16, background: 'rgba(255,255,255,.02)' }}>
           <label style={lbl}>Type</label>
           <div style={row}>
             <button onClick={() => setMode('affiche')} style={chip(mode === 'affiche')}>Affiche (titre + texte)</button>
@@ -159,14 +161,14 @@ export default function AffichesSection() {
           </div>
           <div style={{ ...row, marginTop: 8 }}>
             <span style={{ fontSize: 12, color: '#aaa' }}>Couleur 1</span>
-            <input type="color" value={c1} onChange={(e) => setC1(e.target.value)} />
-            {gradient && (<><span style={{ fontSize: 12, color: '#aaa' }}>Couleur 2</span><input type="color" value={c2} onChange={(e) => setC2(e.target.value)} /></>)}
+            <XoColorPicker value={c1} onChange={setC1} title="Couleur 1" />
+            {gradient && (<><span style={{ fontSize: 12, color: '#aaa' }}>Couleur 2</span><XoColorPicker value={c2} onChange={setC2} title="Couleur 2" /></>)}
           </div>
           <div style={{ ...row, marginTop: 8 }}>
             <span style={{ fontSize: 12, color: '#aaa' }}>Texte</span>
-            <input type="color" value={textColor} onChange={(e) => setTextColor(e.target.value)} />
+            <XoColorPicker value={textColor} onChange={setTextColor} title="Couleur du texte" />
             <span style={{ fontSize: 12, color: '#aaa' }}>Accent</span>
-            <input type="color" value={accent} onChange={(e) => setAccent(e.target.value)} />
+            <XoColorPicker value={accent} onChange={setAccent} title="Couleur d'accent" />
           </div>
 
           <label style={lbl}>Titre</label>
@@ -184,15 +186,15 @@ export default function AffichesSection() {
           <label style={lbl}><input type="checkbox" checked={titleGrad} onChange={(e) => setTitleGrad(e.target.checked)} /> Titre en dégradé (Accent → Couleur 1)</label>
           <label style={lbl}><input type="checkbox" checked={highlight} onChange={(e) => setHighlight(e.target.checked)} /> Surbrillance du titre</label>
 
-          <button onClick={download} disabled={busy} style={{ marginTop: 16, width: '100%', background: '#7c5cff', color: '#fff', border: 0, borderRadius: 10, padding: '12px', fontWeight: 700, cursor: 'pointer', opacity: busy ? .6 : 1 }}>
-            {busy ? 'Génération…' : 'Télécharger en PNG'}
+          <button type="button" className="btn-accent" onClick={download} disabled={busy} style={{ marginTop: 16, width: '100%' }}>
+            {busy ? 'Génération...' : 'Télécharger en PNG'}
           </button>
         </div>
 
         {/* Aperçu (réduit visuellement, mais exporté en taille réelle) */}
         <div>
           <div style={{ color: 'var(--muted,#8a8a94)', fontSize: 12, marginBottom: 8 }}>Aperçu — export {size.w}×{size.h}</div>
-          <div style={{ width: size.w * scale, height: size.h * scale, overflow: 'hidden', borderRadius: 10 }}>
+          <div style={{ width: size.w * scale, height: size.h * scale, overflow: 'hidden', borderRadius: 3 }}>
             <div
               ref={ref}
               style={{
@@ -222,7 +224,7 @@ export default function AffichesSection() {
               )}
 
               {!bannerMode && (
-                <div style={box ? { border: `2px solid ${accent}`, borderRadius: 16, padding: '4%', background: 'rgba(0,0,0,.25)', marginTop: 6 } : { marginTop: 6 }}>
+                <div style={box ? { border: `2px solid ${accent}`, borderRadius: 3, padding: '4%', background: 'rgba(0,0,0,.25)', marginTop: 6 } : { marginTop: 6 }}>
                   <div style={{ fontSize: Math.round(size.w * 0.024), lineHeight: 1.55, whiteSpace: 'pre-wrap', wordBreak: 'break-word', fontFamily: font }}>
                     {bodyNode}
                   </div>

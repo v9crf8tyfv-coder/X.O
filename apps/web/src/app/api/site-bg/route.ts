@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db, hasDatabase } from '@xo/db';
-import { requireLevel, RESP_LEVEL } from '@/lib/guard';
+import { requirePanelSection } from '@/lib/guard';
 import { igSurveil } from '@/lib/igSurveil';
 
 export const runtime = 'nodejs';
@@ -21,7 +21,7 @@ async function ensure(): Promise<void> {
 }
 
 export async function GET() {
-  const g = await requireLevel(RESP_LEVEL);
+  const g = await requirePanelSection('fond');
   if (g instanceof NextResponse) return g;
   if (!hasDatabase()) return NextResponse.json({ hasImage: false, ver: 0 });
   const r = await db()<{ v: string }[]>`select v from app_config where k = 'site_bg_ver' limit 1`.catch(() => []);
@@ -30,7 +30,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const g = await requireLevel(RESP_LEVEL);
+  const g = await requirePanelSection('fond');
   if (g instanceof NextResponse) return g;
   if (!hasDatabase()) return NextResponse.json({ error: 'no database' }, { status: 500 });
 

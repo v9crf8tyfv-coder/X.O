@@ -62,14 +62,14 @@ function TabButton({
       onClick={onClick}
       style={{
         padding: '9px 16px',
-        borderRadius: 10,
+        borderRadius: 3,
         cursor: 'pointer',
         fontWeight: 700,
         fontSize: 14,
         border: active ? '1px solid #7c5cff' : '1px solid rgba(255,255,255,.16)',
         background: active ? '#7c5cff' : 'rgba(255,255,255,.06)',
         color: active ? '#fff' : 'var(--txt, #e7e7ea)',
-        boxShadow: active ? '0 4px 14px rgba(124,92,255,.35)' : 'none',
+        boxShadow: 'none',
       }}
     >
       {children}

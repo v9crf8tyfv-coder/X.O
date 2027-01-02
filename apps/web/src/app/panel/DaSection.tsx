@@ -1,6 +1,10 @@
 'use client';
 
+import { resolvePlayerInput } from '@/lib/resolvePlayerInput';
+import { uiAlert } from '@/lib/uiDialog';
+import XoColorPicker from '@/components/XoColorPicker';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Download } from 'lucide-react';
 
 /**
  * DA Emeria — reproduction éditable de toute la planche (Design.pdf).
@@ -66,8 +70,9 @@ function Item({ name, opaque = null, pr = 2, caption, children, cellStyle, full 
   return (
     <div className="da-item" style={cellStyle}>
       <button className="da-dl" data-noexport="1" title="Télécharger en PNG"
-        onClick={() => ref.current && exportNode(ref.current, name, opaque, pr).catch((e) => alert('Export impossible : ' + (e as Error).message))}>
-        ⬇ PNG
+        onClick={() => ref.current && exportNode(ref.current, name, opaque, pr).catch((e) => void uiAlert('Export impossible : ' + (e as Error).message))}>
+        <Download size={12} style={{ verticalAlign: 'middle', marginRight: 4 }} />
+        PNG
       </button>
       <div ref={ref} style={full ? { display: 'block', width: '100%' } : { display: 'inline-block' }}>{children}</div>
       {caption && <div className="da-cap">{caption}</div>}
@@ -132,6 +137,16 @@ export default function DaSection() {
   const [skinStatus, setSkinStatus] = useState<'idle' | 'loading' | 'ok' | 'notfound'>('idle');
   const pageRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
+
+  const [lookupError, setLookupError] = useState('');
+  async function applyPseudo() {
+    setLookupError('');
+    try {
+      setAppliedPseudo(await resolvePlayerInput(pseudo));
+    } catch (error) {
+      setLookupError((error as Error).message);
+    }
+  }
 
   // Récupère le buste du joueur et le convertit en data URL (débounce). Ainsi html-to-image
   // n'a rien à télécharger au moment de l'export : l'image est déjà dans la page.
@@ -202,7 +217,7 @@ export default function DaSection() {
     if (!pageRef.current) return;
     setBusy(true);
     try { await exportNode(pageRef.current, 'planche-DA', PAGE, 2); }
-    catch (e) { alert('Export impossible : ' + (e as Error).message); }
+    catch (e) { void uiAlert('Export impossible : ' + (e as Error).message); }
     finally { setBusy(false); }
   }
 
@@ -213,13 +228,15 @@ export default function DaSection() {
 
       {/* barre d'outils */}
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', margin: '14px 0 18px' }}>
-        <button className="btn-accent" disabled={busy} onClick={downloadAll} style={{ padding: '10px 18px', borderRadius: 10 }}>{busy ? '…' : 'Télécharger toute la planche'}</button>
+        <button className="btn-accent" disabled={busy} onClick={downloadAll} style={{ padding: '10px 18px', borderRadius: 3 }}>{busy ? '…' : 'Télécharger toute la planche'}</button>
         <span style={{ fontSize: 13, fontWeight: 700 }}>Couleur</span>
-        <input type="color" value={accent} onChange={(e) => setAccent(e.target.value)} style={{ width: 40, height: 30, borderRadius: 6, border: '1px solid var(--line)', background: 'none', cursor: 'pointer' }} />
-        <input value={pseudo} onChange={(e) => setPseudo(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') setAppliedPseudo(pseudo.trim()); }} placeholder="Pseudo affiche staff" style={{ padding: '8px 12px', borderRadius: 8, border: '1px solid var(--line)', background: 'transparent', color: 'var(--txt)', font: 'inherit' }} />
-        <button onClick={() => setAppliedPseudo(pseudo.trim())} disabled={pseudo.trim().length < 2 || skinStatus === 'loading'} style={{ padding: '8px 14px', borderRadius: 8, border: 'none', background: 'var(--accent, #6a5cff)', color: '#fff', font: 'inherit', fontWeight: 600, cursor: pseudo.trim().length < 2 ? 'default' : 'pointer', opacity: pseudo.trim().length < 2 ? 0.5 : 1 }}>{skinStatus === 'loading' ? 'Chargement…' : 'Appliquer le skin'}</button>
+        <XoColorPicker value={accent} onChange={setAccent} showHex title="Couleur principale de la planche" />
+        <input value={pseudo} onChange={(e) => setPseudo(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') applyPseudo(); }} placeholder="Pseudo Minecraft ou EmeriaMC" style={{ padding: '8px 12px', borderRadius: 3, border: '1px solid var(--line)', background: 'transparent', color: 'var(--txt)', font: 'inherit' }} />
+        <button className="btn-accent" onClick={() => applyPseudo()} disabled={pseudo.trim().length < 2 || skinStatus === 'loading'} style={{ padding: '8px 14px', borderRadius: 3, opacity: pseudo.trim().length < 2 ? 0.5 : 1 }}>{skinStatus === 'loading' ? 'Chargement…' : 'Appliquer le skin'}</button>
         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}><input type="checkbox" checked={showSkin} onChange={(e) => setShowSkin(e.target.checked)} /> Skin</label>
       </div>
+
+      {lookupError && <p className="form-error">{lookupError}</p>}
 
       {/* ===================== LA PLANCHE ===================== */}
       <div ref={pageRef} style={{ ...rootVars, background: PAGE, borderRadius: 16, padding: 26, fontFamily: FONT, color: INK }}>

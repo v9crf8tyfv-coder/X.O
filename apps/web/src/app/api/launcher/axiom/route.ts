@@ -1,3 +1,4 @@
+import { resolveMinecraftPseudo } from '@/lib/playerIdentity';
 import { NextResponse } from 'next/server';
 import { getGrade } from '@xo/shared';
 import { requireLevel, FOUNDER_LEVEL } from '@/lib/guard';
@@ -53,7 +54,8 @@ export async function POST(req: Request) {
   if (g instanceof NextResponse) return g;
   if (!hasToken()) return NextResponse.json({ error: 'token_manquant' }, { status: 503 });
   const body = await req.json().catch(() => ({}));
-  const p = String(body.pseudo || '').trim();
+  const p = await resolveMinecraftPseudo(body.pseudo);
+  if (p instanceof NextResponse) return p;
   const type = body.type === 'com' ? 'com' : body.type === 'build' ? 'build' : 'axiom';
   if (!/^[A-Za-z0-9_]{2,16}$/.test(p)) {
     return NextResponse.json({ error: 'Pseudo Minecraft invalide.' }, { status: 400 });

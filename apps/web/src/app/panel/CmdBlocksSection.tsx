@@ -1,6 +1,8 @@
 'use client';
 
+import { uiConfirm } from '@/lib/uiDialog';
 import { useCallback, useEffect, useState } from 'react';
+import { RotateCcw, Save } from 'lucide-react';
 
 interface Blk {
   id: string;
@@ -38,8 +40,8 @@ export default function CmdBlocksSection() {
   }, []);
 
   async function doAction(kind: 'save' | 'restore') {
-    if (kind === 'restore' && !confirm('Restaurer la sauvegarde ? Tous les command blocks sauvegardés seront reposés en jeu (avec leurs commandes et réglages).')) return;
-    if (kind === 'save' && !confirm('Sauvegarder l’état actuel de tous les command blocks détectés ? (écrase la sauvegarde précédente)')) return;
+    if (kind === 'restore' && !await uiConfirm('Restaurer la sauvegarde ? Tous les command blocks sauvegardés seront reposés en jeu (avec leurs commandes et réglages).')) return;
+    if (kind === 'save' && !await uiConfirm('Sauvegarder l’état actuel de tous les command blocks détectés ? (écrase la sauvegarde précédente)')) return;
     setAction(kind);
     try {
       await fetch('/api/cmdblocks', {
@@ -57,7 +59,7 @@ export default function CmdBlocksSection() {
   }, [load]);
 
   async function broke(id: string) {
-    if (!confirm('Casser ce command block en jeu ? (utile si une commande à répétition lag le serveur)')) return;
+    if (!await uiConfirm('Casser ce command block en jeu ? (utile si une commande à répétition lag le serveur)')) return;
     setBusy(id);
     try {
       await fetch('/api/cmdblocks', {
@@ -88,10 +90,12 @@ export default function CmdBlocksSection() {
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', margin: '0 0 14px' }}>
         <button className="btn-accent" onClick={() => doAction('save')} disabled={action !== null}>
-          {action === 'save' ? 'Sauvegarde…' : '💾 Sauvegarder'}
+          <Save size={14} />
+          {action === 'save' ? 'Sauvegarde...' : 'Sauvegarder'}
         </button>
         <button className="btn-sec" style={{ padding: '10px 16px' }} onClick={() => doAction('restore')} disabled={action !== null || backup.count === 0}>
-          {action === 'restore' ? 'Restauration…' : '♻️ Restaurer la sauvegarde'}
+          <RotateCcw size={14} />
+          {action === 'restore' ? 'Restauration...' : 'Restaurer la sauvegarde'}
         </button>
         <span className="lchr-hint" style={{ margin: 0 }}>
           {backup.count > 0
@@ -117,7 +121,7 @@ export default function CmdBlocksSection() {
             placeholder="Rechercher (commande, coordonnées, dimension, type)…"
             style={{
               width: '100%', boxSizing: 'border-box', padding: '9px 32px 9px 12px',
-              borderRadius: 8, border: '1px solid var(--line, rgba(255,255,255,.12))',
+              borderRadius: 2, border: '1px solid var(--line, rgba(255,255,255,.12))',
               background: 'var(--bg, #0e0e12)', color: 'var(--txt, #e8e8ec)', fontSize: 14,
             }}
           />
@@ -149,7 +153,7 @@ export default function CmdBlocksSection() {
                 <li key={b.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
                   <div style={{ flex: 1, minWidth: 240 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                      <span style={{ fontSize: 12, fontWeight: 600, color: t.color, border: `1px solid ${t.color}`, borderRadius: 6, padding: '1px 7px' }}>
+                      <span style={{ fontSize: 12, fontWeight: 600, color: t.color, border: `1px solid ${t.color}`, borderRadius: 2, padding: '1px 7px' }}>
                         {t.label}
                       </span>
                       <span style={{ fontSize: 13, color: 'var(--muted, #9a97a8)' }}>

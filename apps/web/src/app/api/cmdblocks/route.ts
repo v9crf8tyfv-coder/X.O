@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@xo/db';
-import { requireLevel, FOUNDER_LEVEL } from '@/lib/guard';
+import { requireLevel, RESP_LEVEL } from '@/lib/guard';
 
 export const runtime = 'nodejs';
 
@@ -47,7 +47,7 @@ export async function GET(req: Request) {
     res.headers.set('Cache-Control', 'no-store');
     return res;
   }
-  const g = await requireLevel(FOUNDER_LEVEL);
+  const g = await requireLevel(RESP_LEVEL);
   if (g instanceof NextResponse) return g;
   const rows = await db()<(Blk & { breaking: boolean })[]>`
     select b.id, b.world, b.x, b.y, b.z, b.cmd, b.type, b.facing, b.conditional, b.auto,
@@ -105,7 +105,7 @@ export async function POST(req: Request) {
   }
 
   // ---- Actions FONDA ----
-  const g = await requireLevel(FOUNDER_LEVEL);
+  const g = await requireLevel(RESP_LEVEL);
   if (g instanceof NextResponse) return g;
 
   // Casser un command block.

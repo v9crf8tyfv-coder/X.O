@@ -1,29 +1,61 @@
 'use client';
 
 import { useState, type CSSProperties } from 'react';
+import { isFounderTier } from '@xo/shared';
 import { PANEL_SECTIONS, ACCESS_GRADES, type PanelSectionDef } from '@/lib/panelSections';
+import { canOpenPanelSection, hasPanelAccess } from '@/lib/panelPermissions';
+import { SectionIcon } from './SectionIcon';
 
 /**
- * Config d'accès (Fondateurs) : pour chaque catégorie du panel, coche 1 ou plusieurs
- * grades autorisés. Aucun coché = accès par défaut (niveau du grade). Stocké en base.
+ * Config d'accès (Fondateurs & Co-fondateurs) :
+ * Affiche pour chaque catégorie les grades qui ont RÉELLEMENT accès (permissions par défaut
+ * pré-cochées, ou liste personnalisée enregistrée en base). Cliquer sur un grade l'ajoute ou
+ * le retire directement de la liste active.
  */
-export default function AccessSection({ initial }: { initial: Record<string, string[]> }) {
+export default function AccessSection({
+  initial,
+  onSaved,
+}: {
+  initial: Record<string, string[]>;
+  onSaved: (access: Record<string, string[]>) => void;
+}) {
   const [access, setAccess] = useState<Record<string, string[]>>(initial || {});
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState('');
 
-  const rows: PanelSectionDef[] = PANEL_SECTIONS.filter((s) => s.id !== 'profil' && !s.founderOnly);
-  const gradesOf = (id: string): string[] => access[id] ?? [];
+  const rows: PanelSectionDef[] = PANEL_SECTIONS.filter((s) => s.id !== 'profil' && s.id !== 'acces');
+  const staffGrades = ACCESS_GRADES.filter((g) => hasPanelAccess(g.key));
 
-  function toggle(id: string, key: string) {
-    setAccess((a) => {
-      const cur = a[id] ?? [];
-      const next = cur.includes(key) ? cur.filter((g) => g !== key) : [...cur, key];
-      return { ...a, [id]: next };
+  function defaultGradesOf(sectionId: string): string[] {
+    return staffGrades
+      .filter((g) => canOpenPanelSection(sectionId, g.key, {}))
+      .map((g) => g.key);
+  }
+
+  function isCustom(sectionId: string): boolean {
+    return Array.isArray(access[sectionId]) && access[sectionId]!.length > 0;
+  }
+
+  function effectiveGradesOf(sectionId: string): string[] {
+    return isCustom(sectionId) ? access[sectionId]! : defaultGradesOf(sectionId);
+  }
+
+  function toggle(sectionId: string, gradeKey: string) {
+    if (isFounderTier(gradeKey)) return; // Fondateur & Co-fondateur gardent toujours tous les accès
+    setAccess((prev) => {
+      const current =
+        Array.isArray(prev[sectionId]) && prev[sectionId]!.length > 0
+          ? prev[sectionId]!
+          : defaultGradesOf(sectionId);
+      const next = current.includes(gradeKey)
+        ? current.filter((g) => g !== gradeKey)
+        : [...current, gradeKey];
+      return { ...prev, [sectionId]: next };
     });
   }
-  function clearRow(id: string) {
-    setAccess((a) => ({ ...a, [id]: [] }));
+
+  function clearRow(sectionId: string) {
+    setAccess((prev) => ({ ...prev, [sectionId]: [] }));
   }
 
   async function save() {
@@ -35,7 +67,15 @@ export default function AccessSection({ initial }: { initial: Record<string, str
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ access }),
       });
-      setMsg(r.ok ? 'Enregistré. Les membres verront le changement à leur prochaine ouverture du panel.' : 'Échec de l’enregistrement.');
+      const data = await r.json().catch(() => ({}));
+      if (r.ok) {
+        const saved = data.access ?? access;
+        setAccess(saved);
+        onSaved(saved);
+        setMsg('Permissions enregistrées et appliquées.');
+      } else {
+        setMsg(data.error ?? 'Échec de l’enregistrement.');
+      }
     } catch {
       setMsg('Échec de l’enregistrement.');
     } finally {
@@ -43,43 +83,79 @@ export default function AccessSection({ initial }: { initial: Record<string, str
     }
   }
 
-  const muted = 'var(--muted, #8a8a94)';
-  const chip = (on: boolean): CSSProperties => ({
-    cursor: 'pointer', userSelect: 'none', fontSize: 12.5, padding: '5px 10px', borderRadius: 999,
-    border: `1px solid ${on ? '#7c5cff' : 'rgba(255,255,255,.16)'}`,
-    background: on ? 'rgba(124,92,255,.18)' : 'transparent', color: on ? '#fff' : '#b9b9c2',
+  const muted = 'var(--muted, #8f909c)';
+  const chip = (on: boolean, locked = false): CSSProperties => ({
+    cursor: locked ? 'not-allowed' : 'pointer',
+    userSelect: 'none',
+    fontSize: 12,
+    fontWeight: 600,
+    padding: '4px 9px',
+    borderRadius: 2,
+    opacity: locked ? 0.65 : 1,
+    border: `1px solid ${on ? 'var(--accent, #7c5cff)' : 'var(--border, rgba(255,255,255,.12))'}`,
+    background: on ? 'var(--accent-soft, rgba(124,92,255,.22))' : 'transparent',
+    color: on ? 'var(--text, #fff)' : muted,
   });
 
   return (
-    <div>
-      <h2 style={{ marginBottom: 4 }}>Accès aux catégories</h2>
-      <p style={{ color: muted, marginTop: 0 }}>
-        Réservé aux Fondateurs. Coche les grades qui peuvent accéder à chaque catégorie.
-        <b> Aucun grade coché = accès par défaut</b> (selon le niveau). Les Fondateurs voient toujours tout.
+    <div style={{ maxWidth: 980 }}>
+      <h2 className="section-title">Accès aux catégories</h2>
+      <p className="section-sub">
+        Réservé aux Fondateurs et Co-fondateurs. Les grades en surbrillance ont actuellement accès à la catégorie.
+        Clique sur un grade pour lui accorder ou lui retirer l’accès, puis enregistre.
       </p>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {rows.map((s) => {
-          const sel = gradesOf(s.id);
+          const activeGrades = effectiveGradesOf(s.id);
+          const custom = isCustom(s.id);
           return (
-            <div key={s.id} style={{ border: '1px solid rgba(255,255,255,.1)', borderRadius: 12, padding: '12px 14px', background: 'rgba(255,255,255,.02)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                {s.icon && <span aria-hidden="true">{s.icon}</span>}
-                <span style={{ fontWeight: 700, flex: 1 }}>{s.label}</span>
-                {s.extraGrade === 'modo_x' && <span style={{ color: muted, fontSize: 12 }}>· Modérateur X toujours autorisé</span>}
-                <span style={{ color: muted, fontSize: 12 }}>
-                  {sel.length === 0 ? 'défaut' : `${sel.length} grade${sel.length > 1 ? 's' : ''}`}
+            <div
+              key={s.id}
+              style={{
+                border: '1px solid var(--border, rgba(255,255,255,.09))',
+                borderRadius: 3,
+                padding: '12px 14px',
+                background: 'var(--card, #17171d)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
+                <span style={{ color: 'var(--accent-2, #9b82ff)', display: 'inline-flex', alignItems: 'center' }}>
+                  <SectionIcon id={s.id} size={15} />
                 </span>
-                {sel.length > 0 && (
-                  <button onClick={() => clearRow(s.id)} style={{ ...chip(false), padding: '4px 8px' }}>Réinitialiser</button>
+                <span style={{ fontWeight: 700, flex: 1 }}>{s.label}</span>
+                <span style={{ color: custom ? 'var(--accent-2)' : muted, fontSize: 12, fontWeight: custom ? 700 : 500 }}>
+                  {activeGrades.length} grade{activeGrades.length > 1 ? 's' : ''} · {custom ? 'personnalisé' : 'par défaut'}
+                </span>
+                {custom && (
+                  <button
+                    type="button"
+                    className="btn-sec"
+                    disabled={saving}
+                    onClick={() => clearRow(s.id)}
+                    style={{ padding: '3px 8px', fontSize: 11.5 }}
+                  >
+                    Réinitialiser
+                  </button>
                 )}
               </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                {ACCESS_GRADES.map((g) => (
-                  <button key={g.key} type="button" onClick={() => toggle(s.id, g.key)} style={chip(sel.includes(g.key))}>
-                    {g.label}
-                  </button>
-                ))}
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                {staffGrades.map((g) => {
+                  const locked = isFounderTier(g.key);
+                  const on = locked || activeGrades.includes(g.key);
+                  return (
+                    <button
+                      key={g.key}
+                      type="button"
+                      disabled={saving || locked}
+                      title={locked ? 'Les Fondateurs et Co-fondateurs ont toujours accès' : undefined}
+                      onClick={() => toggle(s.id, g.key)}
+                      style={chip(on, locked)}
+                    >
+                      {g.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           );
@@ -87,12 +163,8 @@ export default function AccessSection({ initial }: { initial: Record<string, str
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 18 }}>
-        <button
-          onClick={save}
-          disabled={saving}
-          style={{ background: '#7c5cff', color: '#fff', border: 0, borderRadius: 10, padding: '11px 20px', fontWeight: 700, cursor: 'pointer', opacity: saving ? 0.6 : 1 }}
-        >
-          {saving ? 'Enregistrement…' : 'Enregistrer'}
+        <button type="button" className="btn-accent" onClick={save} disabled={saving}>
+          {saving ? 'Enregistrement...' : 'Enregistrer'}
         </button>
         {msg && <span style={{ color: muted, fontSize: 13 }}>{msg}</span>}
       </div>

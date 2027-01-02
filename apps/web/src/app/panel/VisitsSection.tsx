@@ -56,10 +56,10 @@ export default function VisitsSection() {
                 <span style={{ width: 56, fontSize: 13, color: muted, fontVariantNumeric: 'tabular-nums' }}>
                   {frDate(w.week)}
                 </span>
-                <div style={{ flex: 1, height: 22, background: 'rgba(255,255,255,.06)', borderRadius: 6, overflow: 'hidden' }}>
+                <div style={{ flex: 1, height: 22, background: 'rgba(255,255,255,.06)', borderRadius: 2, overflow: 'hidden' }}>
                   <div style={{
                     width: `${Math.round((w.views / max) * 100)}%`, height: '100%',
-                    background: 'var(--accent, #7c5cff)', borderRadius: 6, transition: 'width .4s ease',
+                    background: 'var(--accent, #7c5cff)', borderRadius: 2, transition: 'width .4s ease',
                   }} />
                 </div>
                 <span style={{ width: 120, textAlign: 'right', fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
@@ -94,7 +94,7 @@ function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div style={{
       flex: '1 1 160px', minWidth: 150, background: 'var(--panel, rgba(255,255,255,.03))',
-      border: '1px solid var(--line, rgba(255,255,255,.08))', borderRadius: 14, padding: '16px 18px',
+      border: '1px solid var(--line, rgba(255,255,255,.08))', borderRadius: 3, padding: '16px 18px',
     }}>
       <div style={{ fontSize: 28, fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
       <div style={{ fontSize: 13, color: 'var(--muted, #8a8a94)', marginTop: 2 }}>{label}</div>

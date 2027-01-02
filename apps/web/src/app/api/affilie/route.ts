@@ -1,3 +1,4 @@
+import { resolveMinecraftPseudo } from '@/lib/playerIdentity';
 import { NextResponse } from 'next/server';
 import { db, hasDatabase } from '@xo/db';
 import { getCurrentAccount } from '@/lib/auth';
@@ -24,7 +25,8 @@ export async function POST(req: Request) {
   if (level < ADMIN_LEVEL) return NextResponse.json({ error: 'Réservé aux Admins et +.' }, { status: 403 });
 
   const body = (await req.json().catch(() => ({}))) as { pseudo?: string; on?: boolean };
-  const pseudo = String(body.pseudo ?? '').trim().slice(0, 32);
+  const pseudo = await resolveMinecraftPseudo(body.pseudo);
+  if (pseudo instanceof NextResponse) return pseudo;
   const on = !!body.on;
   if (!pseudo) return NextResponse.json({ error: 'Pseudo Minecraft du joueur requis.' }, { status: 400 });
 
@@ -43,10 +45,11 @@ export async function POST(req: Request) {
   let discordTag = '';
   if (hasDatabase()) {
     const rows = await db()<{ tag: string | null }[]>`
-      select discord_tag as tag from accounts
-      where lower(minecraft_pseudo) = lower(${pseudo}) and discord_tag is not null limit 1
+      select discord_id as tag from site_accounts
+      where lower(mc_name) = lower(${pseudo}) and discord_id is not null
+      limit 2
     `.catch(() => [] as { tag: string | null }[]);
-    discordTag = (rows[0]?.tag ?? '').trim();
+    discordTag = rows.length === 1 ? (rows[0].tag ?? '').trim() : '';
     if (discordTag) {
       await db()`
         insert into pending_actions (type, discord_tag, minecraft_pseudo, grades, actor, actor_grade)

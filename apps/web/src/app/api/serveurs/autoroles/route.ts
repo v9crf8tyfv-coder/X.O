@@ -1,18 +1,18 @@
 import { NextResponse } from 'next/server';
-import { requireLevel, FOUNDER_LEVEL } from '@/lib/guard';
+import { requireLevel, RESP_LEVEL } from '@/lib/guard';
 import { listAutoRoles, addAutoRole, removeAutoRole } from '@/lib/serveurs';
 
 export const runtime = 'nodejs';
 
 /** Rôles auto — fondateurs uniquement (Gestion Serveurs) */
 export async function GET() {
-  const g = await requireLevel(FOUNDER_LEVEL);
+  const g = await requireLevel(RESP_LEVEL);
   if (g instanceof NextResponse) return g;
   return NextResponse.json(await listAutoRoles());
 }
 
 export async function POST(req: Request) {
-  const g = await requireLevel(FOUNDER_LEVEL);
+  const g = await requireLevel(RESP_LEVEL);
   if (g instanceof NextResponse) return g;
   const { roleId, label } = await req.json().catch(() => ({}));
   if (!roleId || !/^\d{5,25}$/.test(String(roleId))) {
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const g = await requireLevel(FOUNDER_LEVEL);
+  const g = await requireLevel(RESP_LEVEL);
   if (g instanceof NextResponse) return g;
   const roleId = new URL(req.url).searchParams.get('roleId');
   if (!roleId) return NextResponse.json({ error: 'roleId requis.' }, { status: 400 });

@@ -1,6 +1,10 @@
 'use client';
 
+import Link from 'next/link';
+import { panelSectionHref } from '@/lib/panelSections';
+import XoSelect from '@/components/XoSelect';
 import { useCallback, useEffect, useState } from 'react';
+import { AlertTriangle, Drama, Gamepad2, MessageSquare } from 'lucide-react';
 import { getGrade } from '@xo/shared';
 import { GradeBadge } from './GradeBadge';
 import PlaylistSection from './PlaylistSection';
@@ -26,20 +30,15 @@ interface Staff {
 
 const EFFECTIF_GRADES = ['responsable', 'admin', 'dev', 'modo', 'buildeur', 'com'];
 
-export default function ServeursSection() {
-  const [world, setWorld] = useState<null | 'discord'>(null);
-  const [sub, setSub] = useState<null | 'roles' | 'effectif' | 'playlist'>(null);
+export default function ServeursSection({ discord, sub }: { discord: boolean; sub?: string }) {
+  const serversHref = panelSectionHref('serveurs');
+  const discordHref = `${serversHref}/discord`;
 
   const [autoRoles, setAutoRoles] = useState<AutoRole[]>([]);
   const [discordRoles, setDiscordRoles] = useState<DiscordRole[]>([]);
   const [staff, setStaff] = useState<Staff[]>([]);
   const [error, setError] = useState('');
   const [pickGrade, setPickGrade] = useState('');
-  const [addFor, setAddFor] = useState<string | null>(null);
-  const [mc, setMc] = useState('');
-  const [tag, setTag] = useState('');
-  const [site, setSite] = useState('');
-
   const load = useCallback(async () => {
     try {
       const [ar, st, dr] = await Promise.all([
@@ -63,53 +62,45 @@ export default function ServeursSection() {
   async function addAutoRole() {
     const role = discordRoles.find((r) => r.id === pickGrade);
     if (!role) return;
-    await fetch('/api/serveurs/autoroles', {
+    setError('');
+    const response = await fetch('/api/serveurs/autoroles', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ roleId: role.id, label: role.name }),
     });
-    setPickGrade('');
-    load();
-  }
-  async function removeAutoRole(roleId: string) {
-    await fetch(`/api/serveurs/autoroles?roleId=${roleId}`, { method: 'DELETE' });
-    load();
-  }
-  async function addToEffectif(grade: string) {
-    setError('');
-    const res = await fetch('/api/staff', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ minecraftPseudo: mc, discordTag: tag, siteUsername: site, grades: [grade], announce: false }),
-    });
-    if (!res.ok) {
-      setError((await res.json().catch(() => ({}))).error ?? 'Ajout refusé.');
+    if (!response.ok) {
+      setError((await response.json().catch(() => ({}))).error ?? 'Impossible d’ajouter le rôle.');
       return;
     }
-    setAddFor(null);
-    setMc('');
-    setTag('');
-    setSite('');
-    load();
+    setPickGrade('');
+    await load();
   }
-
+  async function removeAutoRole(roleId: string) {
+    setError('');
+    const response = await fetch(`/api/serveurs/autoroles?roleId=${roleId}`, { method: 'DELETE' });
+    if (!response.ok) {
+      setError((await response.json().catch(() => ({}))).error ?? 'Impossible de retirer le rôle.');
+      return;
+    }
+    setAutoRoles((roles) => roles.filter((role) => role.role_id !== roleId));
+  }
   // ---------- Accueil : 2 cartes ----------
-  if (world === null) {
+  if (!discord) {
     return (
       <div className="site-section">
         <h2>Gestion Serveurs</h2>
         <p className="site-sub">Configure les serveurs liés au panel.</p>
         <div className="list-rows">
-          <button className="pt-row" onClick={() => setWorld('discord')}>
+          <Link className="pt-row staff-card-link" href={discordHref}>
             <span className="pt-staff">
-              <span className="row-emoji">💬</span> <strong>Discord</strong>
+              <MessageSquare size={16} /> <strong>Discord</strong>
               <span className="pt-grade">Rôles auto + effectif</span>
             </span>
             <span className="pt-rowtotal">›</span>
-          </button>
+          </Link>
           <button className="pt-row is-disabled" disabled>
             <span className="pt-staff">
-              <span className="row-emoji">🎮</span> <strong>IG</strong>
+              <Gamepad2 size={16} /> <strong>IG</strong>
               <span className="pt-grade">À venir (serveur Minecraft)</span>
             </span>
             <span className="pt-rowtotal">bientôt</span>
@@ -120,21 +111,24 @@ export default function ServeursSection() {
   }
 
   // ---------- Discord : sous-catégories ----------
-  if (sub === null) {
+  if (!sub) {
     return (
       <div className="site-section">
-        <button className="back-btn" onClick={() => setWorld(null)}>
-          ← Retour
-        </button>
+        <Link className="back-btn" href={serversHref}>← Gestion Serveurs</Link>
         <h2>Discord</h2>
         <div className="list-rows">
-          <button className="pt-row" onClick={() => setSub('roles')}>
-            <span className="pt-staff">
-              <span className="row-emoji">🎭</span> <strong>Rôles à l’arrivée</strong>
-              <span className="pt-grade">Donnés automatiquement au join</span>
-            </span>
+          <Link className="pt-row staff-card-link" href={`${discordHref}/roles`}>
+            <span className="pt-staff"><Drama size={16} /> <strong>Rôles à l’arrivée</strong></span>
             <span className="pt-rowtotal">›</span>
-          </button>
+          </Link>
+          <Link className="pt-row staff-card-link" href={`${discordHref}/effectif`}>
+            <span className="pt-staff"><MessageSquare size={16} /> <strong>Effectif Discord</strong></span>
+            <span className="pt-rowtotal">›</span>
+          </Link>
+          <Link className="pt-row staff-card-link" href={`${discordHref}/playlist`}>
+            <span className="pt-staff"><Gamepad2 size={16} /> <strong>Playerlist Minecraft</strong></span>
+            <span className="pt-rowtotal">›</span>
+          </Link>
         </div>
       </div>
     );
@@ -144,9 +138,7 @@ export default function ServeursSection() {
   if (sub === 'playlist') {
     return (
       <div className="site-section">
-        <button className="back-btn" onClick={() => setSub(null)}>
-          ← Retour
-        </button>
+        <Link className="back-btn" href={discordHref}>← Discord</Link>
         <PlaylistSection />
       </div>
     );
@@ -154,9 +146,7 @@ export default function ServeursSection() {
 
   return (
     <div className="site-section">
-      <button className="back-btn" onClick={() => setSub(null)}>
-        ← Retour
-      </button>
+      <Link className="back-btn" href={discordHref}>← Discord</Link>
       {error && <div className="form-error">{error}</div>}
 
       {sub === 'roles' && (
@@ -167,7 +157,7 @@ export default function ServeursSection() {
             automatiquement avec les rôles créés/supprimés sur Discord.
           </p>
           <div className="record-add">
-            <select value={pickGrade} onChange={(e) => setPickGrade(e.target.value)}>
+            <XoSelect value={pickGrade} onChange={(e) => setPickGrade(e.target.value)}>
               <option value="">— Choisir un rôle —</option>
               {discordRoles.filter((r) => !autoRoles.some((a) => a.role_id === r.id)).length === 0 && (
                 <option value="" disabled>
@@ -181,8 +171,8 @@ export default function ServeursSection() {
                     {r.name}
                   </option>
                 ))}
-            </select>
-            <button className="btn-submit" disabled={!pickGrade} onClick={addAutoRole}>
+            </XoSelect>
+            <button type="button" className="btn-accent" disabled={!pickGrade} onClick={addAutoRole}>
               Ajouter
             </button>
           </div>
@@ -193,9 +183,14 @@ export default function ServeursSection() {
               const deleted = discordRoles.length > 0 && !live;
               return (
                 <div className="record" key={r.id}>
-                  <span className="record-reason">
+                  <span className="record-reason" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                     {live?.name || r.label || r.role_id}
-                    {deleted && ' — ⚠️ supprimé du Discord'}
+                    {deleted && (
+                      <>
+                        <AlertTriangle size={13} />
+                        <span>supprimé du Discord</span>
+                      </>
+                    )}
                   </span>
                   <button className="chip locked" onClick={() => removeAutoRole(r.role_id)}>
                     Retirer
@@ -210,6 +205,7 @@ export default function ServeursSection() {
       {sub === 'effectif' && (
         <>
           <h2>Effectif Discord</h2>
+          <p className="site-sub">Les grades se modifient dans Gestion Staff.</p>
           {EFFECTIF_GRADES.map((gk) => {
             const members = staff.filter(
               (s) =>
@@ -222,9 +218,6 @@ export default function ServeursSection() {
                   <GradeBadge gk={gk} />
                   <strong style={{ color: `#${getGrade(gk).color}` }}>{getGrade(gk).label}</strong>
                   <span className="site-sub">({members.length})</span>
-                  <button className="chip" onClick={() => setAddFor(addFor === gk ? null : gk)}>
-                    + ajouter
-                  </button>
                 </div>
                 <div className="eff-members">
                   {members.length === 0 ? (
@@ -242,16 +235,6 @@ export default function ServeursSection() {
                     </div>
                   )}
                 </div>
-                {addFor === gk && (
-                  <div className="add-grid" style={{ marginTop: 8 }}>
-                    <input placeholder="Pseudo Minecraft" value={mc} onChange={(e) => setMc(e.target.value)} />
-                    <input placeholder="Tag Discord" value={tag} onChange={(e) => setTag(e.target.value)} />
-                    <input placeholder="Pseudo site" value={site} onChange={(e) => setSite(e.target.value)} />
-                    <button className="btn-submit" onClick={() => addToEffectif(gk)}>
-                      Ajouter
-                    </button>
-                  </div>
-                )}
               </div>
             );
           })}

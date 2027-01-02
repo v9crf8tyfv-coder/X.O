@@ -1,3 +1,4 @@
+import { resolveMinecraftPseudo } from '@/lib/playerIdentity';
 import { NextResponse } from 'next/server';
 import { db } from '@xo/db';
 import { ALL_GRADES } from '@xo/shared';
@@ -29,11 +30,13 @@ export async function GET() {
 export async function POST(req: Request) {
   const g = await requireLevel(RESP_LEVEL);
   if (g instanceof NextResponse) return g;
-  const { pseudo, grade } = await req.json().catch(() => ({}));
-  if (!pseudo || !grade || !ALL_GRADES[grade]) {
+  const { pseudo: input, grade } = await req.json().catch(() => ({}));
+  if (!input || !grade || !ALL_GRADES[grade]) {
     return NextResponse.json({ error: 'Pseudo + grade valide requis.' }, { status: 400 });
   }
   await ensureTable();
+  const pseudo = await resolveMinecraftPseudo(input);
+  if (pseudo instanceof NextResponse) return pseudo;
   await db()`insert into playerlist_entries (pseudo, grade) values (${String(pseudo)}, ${String(grade)})`;
   await igSurveil(g.account.minecraft_pseudo ?? g.account.username, 'Panel : ajout à la playerlist', String(pseudo), String(grade));
   return NextResponse.json({ ok: true });

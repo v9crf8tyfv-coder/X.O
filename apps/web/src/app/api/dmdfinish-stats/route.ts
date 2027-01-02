@@ -59,7 +59,7 @@ export async function GET(req: Request) {
 
   // Grade « vu » : réel, ou simulé si un fondateur chef prévisualise (?sim=<grade>).
   const viewer = simViewerGrade(g.account, req);
-  const simulating = Boolean(url.searchParams.get('sim')) && g.account.is_founder_chief;
+  const simulating = Boolean(url.searchParams.get('sim')) && isFounderTier(g.account.site_grade);
   const selfPseudo = (g.account.minecraft_pseudo ?? '').toLowerCase();
   // On voit TOUJOURS son propre suivi — sauf en simulation (« soi » = le fonda, pas le grade
   // prévisualisé). Plus les staffs visibles selon le grade (Super-Modo = strictement inférieurs).

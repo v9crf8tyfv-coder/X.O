@@ -1,6 +1,9 @@
 'use client';
 
+import XoSelect from '@/components/XoSelect';
+import { uiConfirm } from '@/lib/uiDialog';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Drama, MessageSquare, X } from 'lucide-react';
 import { RP_GRADES } from '@xo/shared';
 
 interface RpRecord {
@@ -97,7 +100,7 @@ export default function RpSection() {
   }
 
   async function removeMember(m: RpMember) {
-    if (!window.confirm(`Retirer ${m.pseudo} du RP ?`)) return;
+    if (!await uiConfirm(`Retirer ${m.pseudo} du RP ?`)) return;
     await fetch(`/api/rp/${m.id}`, { method: 'DELETE' });
     setSelected(null);
     load();
@@ -125,8 +128,14 @@ export default function RpSection() {
     return (
       <div className="staff-section">
         <button className="back-btn" onClick={() => setSelected(null)}>← Retour</button>
-        <h2 className="site-title" style={{ marginTop: 10 }}>🎭 {sel.pseudo}</h2>
-        {sel.discord_tag && <div className="site-meta">💬 {sel.discord_tag}</div>}
+        <h2 className="site-title" style={{ marginTop: 10, display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <Drama size={20} /> {sel.pseudo}
+        </h2>
+        {sel.discord_tag && (
+          <div className="site-meta" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <MessageSquare size={13} /> {sel.discord_tag}
+          </div>
+        )}
         <label className="field-label" style={{ marginTop: 14 }}>Grades RP</label>
         <div className="site-chips">
           {RP_LIST.map((g) => {
@@ -141,13 +150,13 @@ export default function RpSection() {
 
         <label className="field-label" style={{ marginTop: 16 }}>Ajouter un dossier RP</label>
         <div className="record-add">
-          <select value={recType} onChange={(e) => setRecType(e.target.value as 'warn' | 'blame' | 'note')}>
+          <XoSelect value={recType} onChange={(e) => setRecType(e.target.value as 'warn' | 'blame' | 'note')}>
             <option value="warn">Warn RP</option>
             <option value="blame">Blame RP</option>
             <option value="note">Note RP</option>
-          </select>
+          </XoSelect>
           <input value={recReason} onChange={(e) => setRecReason(e.target.value)} placeholder="Raison…" />
-          <button className="btn-submit" onClick={() => addRecord(sel.id)}>Ajouter</button>
+          <button type="button" className="btn-accent" onClick={() => addRecord(sel.id)}>Ajouter</button>
         </div>
         <div className="record-list">
           {sel.records.length === 0 && <div className="site-sub">Aucun dossier.</div>}
@@ -157,7 +166,9 @@ export default function RpSection() {
                 <b>{r.type.toUpperCase()}</b> — {r.reason}
                 <div className="site-sub">{r.created_at}{r.issued_by ? ` · par ${r.issued_by}` : ''}</div>
               </div>
-              <button className="chip" onClick={() => delRecord(r.id)}>✕</button>
+              <button className="chip" onClick={() => delRecord(r.id)} aria-label="Supprimer">
+                <X size={13} />
+              </button>
             </div>
           ))}
         </div>
@@ -171,25 +182,32 @@ export default function RpSection() {
 
   return (
     <div className="staff-section">
-      <div className="staff-head">
-        <h2 className="site-title">🎭 Gestion RP</h2>
-        <button className="btn-submit add-staff" onClick={() => setAdding((a) => !a)}>+ Ajouter</button>
+      <div className="site-head">
+        <div>
+          <h2 className="site-title" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <Drama size={20} /> Gestion RP
+          </h2>
+          <p className="site-sub">Fiches et grades RP des joueurs.</p>
+        </div>
+        <button type="button" className="topbar-btn topbar-btn-accent" onClick={() => setAdding((a) => !a)}>
+          {adding ? 'Fermer' : '+ Ajouter'}
+        </button>
       </div>
       {error && <div className="form-error">{error}</div>}
       {adding && (
         <div className="add-form">
           <div className="add-grid">
-            <div className="field"><label>Pseudo Minecraft (IG)</label>
+            <div className="field"><label>Pseudo Minecraft ou EmeriaMC</label>
               <input value={mc} onChange={(e) => setMc(e.target.value)} placeholder="Ex: Xtazzking" /></div>
             <div className="field"><label>Tag Discord (optionnel)</label>
               <input value={tag} onChange={(e) => setTag(e.target.value)} placeholder="(pour les rôles Discord RP)" /></div>
           </div>
           <label className="field-label">Grade(s) RP</label>
-          <div className="site-chips">
+          <div className="staff-grade-grid">
             {RP_LIST.map((g) => {
               const active = newGrades.includes(g.key);
               return (
-                <button key={g.key} className={`chip ${active ? 'active' : ''}`}
+                <button type="button" key={g.key} className={`chip ${active ? 'active' : ''}`}
                   style={active ? { backgroundColor: `#${g.color}`, borderColor: `#${g.color}` } : { color: `#${g.color}`, borderColor: `#${g.color}55` }}
                   onClick={() => setNewGrades((p) => (p.includes(g.key) ? p.filter((r) => r !== g.key) : [...p, g.key]))}>
                   {g.label}
@@ -197,7 +215,9 @@ export default function RpSection() {
               );
             })}
           </div>
-          <button className="btn-submit" onClick={submitAdd}>Créer la fiche RP</button>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 14 }}>
+            <button type="button" className="btn-accent" onClick={submitAdd}>Créer la fiche RP</button>
+          </div>
         </div>
       )}
       {loading ? (

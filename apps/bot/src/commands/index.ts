@@ -34,6 +34,7 @@ import { createTicket } from './setup/createticket.js';
 import { removeTicket } from './setup/removeticket.js';
 import { historique } from './setup/historique.js';
 import { sondage } from './setup/sondage.js';
+import { lier } from './setup/lier.js';
 
 export const commands: SlashCommand[] = [
   ban,
@@ -75,4 +76,5 @@ export const commands: SlashCommand[] = [
   removeTicket,
   historique,
   sondage,
+  lier,
 ];

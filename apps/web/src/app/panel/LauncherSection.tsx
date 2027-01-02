@@ -1,39 +1,13 @@
 'use client';
 
+import { uiConfirm, uiPrompt } from '@/lib/uiDialog';
 import { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, Palette, Puzzle } from 'lucide-react';
 import JSZip from 'jszip';
 
 interface Entry { name: string; url: string; sha256: string }
 interface Manifest { mods: Entry[]; resourcepacks: Entry[]; optional: (Entry & { id: string; category?: 'axiom' | 'build' | 'com' })[]; axiomAllowed: string[]; buildAllowed: string[]; comAllowed: string[] }
 type Kind = 'mods' | 'resourcepacks';
-
-/**
- * Données d'exemple affichées quand aucun token n'est configuré (poste de développement).
- * Tout est factice, juste pour voir l'interface remplie et travailler dessus.
- */
-const DEMO_MANIFEST: Manifest = {
-  mods: [
-    { name: 'fabric-api-0.116.0.jar', url: '#', sha256: '' },
-    { name: 'emeriacore-1.0.0.jar', url: '#', sha256: '' },
-    { name: 'xaeros-minimap-24.6.0.jar', url: '#', sha256: '' },
-    { name: 'sodium-0.6.0.jar', url: '#', sha256: '' },
-    { name: 'iris-1.8.0.jar', url: '#', sha256: '' },
-    { name: 'journeymap-5.10.3.jar', url: '#', sha256: '' },
-  ],
-  resourcepacks: [
-    { name: 'emeria-textures.zip', url: '#', sha256: '' },
-    { name: 'badges-emeria.zip', url: '#', sha256: '' },
-  ],
-  optional: [
-    { id: 'axiom', name: 'axiom-1.21.jar', url: '#', sha256: '', category: 'build' },
-    { id: 'worldedit', name: 'worldedit-7.3.jar', url: '#', sha256: '', category: 'build' },
-    { id: 'replaymod', name: 'replaymod-1.21.jar', url: '#', sha256: '', category: 'com' },
-  ],
-  axiomAllowed: [],
-  buildAllowed: ['TestBuildeur', 'Xtazzking'],
-  comAllowed: ['Xtazzking', 'Orionyx84'],
-};
-const DEMO_DATAPACKS = ['terre-ronde.zip', 'vein-miner.zip'];
 
 /** POST multipart avec progression RÉELLE de l'upload (navigateur -> serveur), via XHR. */
 function xhrUpload(
@@ -220,7 +194,7 @@ export default function LauncherSection() {
 
   /** Restaure le manifeste depuis la dernière sauvegarde MANUELLE (au cas où une manip a tout effacé). */
   async function restore() {
-    if (!confirm('Restaurer la dernière sauvegarde du launcher ? La liste actuelle sera remplacée par la sauvegarde.')) return;
+    if (!await uiConfirm('Restaurer la dernière sauvegarde du launcher ? La liste actuelle sera remplacée par la sauvegarde.')) return;
     setError('');
     setRestoring(true);
     try {
@@ -269,7 +243,7 @@ export default function LauncherSection() {
           if (chk.env !== 'client' && !toServer) warns.push('mod de contenu/serveur : coche « pousser aussi sur le serveur », sinon il ne marchera pas en jeu');
         }
         if (warns.length) {
-          const go = window.confirm(`Attention — ${file.name} :\n\n- ${warns.join('\n- ')}\n\nUploader quand même ?`);
+          const go = await uiConfirm(`Attention — ${file.name} :\n\n- ${warns.join('\n- ')}\n\nUploader quand même ?`);
           if (!go) continue; // on saute ce fichier
         }
       }
@@ -420,7 +394,7 @@ export default function LauncherSection() {
 
   async function del(kind: Kind, name: string) {
     const extra = kind === 'mods' ? ' partout (launcher + serveur + Drive)' : ' du launcher';
-    if (!confirm(`Retirer ${name}${extra} ?`)) return;
+    if (!await uiConfirm(`Retirer ${name}${extra} ?`)) return;
     setError('');
     setDelMsg('');
     const enc = encodeURIComponent(name);
@@ -450,7 +424,7 @@ export default function LauncherSection() {
 
   /** Ajoute un mod/RP depuis une URL directe (le serveur télécharge — pas de limite navigateur). */
   async function addByLink(kind: Kind) {
-    const url = prompt(`Colle le LIEN DIRECT du ${kind === 'mods' ? 'mod (.jar)' : 'resourcepack (.zip)'} (Modrinth / CurseForge CDN / GitHub) :`);
+    const url = await uiPrompt(`Colle le LIEN DIRECT du ${kind === 'mods' ? 'mod (.jar)' : 'resourcepack (.zip)'} (Modrinth / CurseForge CDN / GitHub) :`);
     if (!url) return;
     setError('');
     setFinish('idle');
@@ -475,7 +449,7 @@ export default function LauncherSection() {
   const [dpBusy, setDpBusy] = useState(false);
   /** Ajoute un data pack (.zip) sur le SERVEUR (world/datapacks) par lien direct. */
   async function addDatapackByLink() {
-    const url = prompt('Colle le LIEN DIRECT du data pack (.zip) (Modrinth / GitHub) :');
+    const url = await uiPrompt('Colle le LIEN DIRECT du data pack (.zip) (Modrinth / GitHub) :');
     if (!url) return;
     setError(''); setDpBusy(true);
     const r = await fetch('/api/launcher/datapacks', {
@@ -487,13 +461,13 @@ export default function LauncherSection() {
     else setError(j.error === 'ftp_non_configure' ? 'FTP serveur non configuré (OMGSERV_FTP_*).' : (j.error || 'Échec de l\'ajout du data pack.'));
   }
   async function delDatapack(name: string) {
-    if (!confirm(`Retirer le data pack ${name} du serveur ?`)) return;
+    if (!await uiConfirm(`Retirer le data pack ${name} du serveur ?`)) return;
     setError('');
     const r = await fetch(`/api/launcher/datapacks?name=${encodeURIComponent(name)}`, { method: 'DELETE' });
     if (r.ok) loadDatapacks(); else setError('Échec de la suppression du data pack.');
   }
   async function delOptional(id: string, name: string) {
-    if (!confirm(`Retirer ${name} (mod optionnel « ${id} ») ?`)) return;
+    if (!await uiConfirm(`Retirer ${name} (mod optionnel « ${id} ») ?`)) return;
     setError('');
     const r = await fetch(`/api/launcher/mods?kind=optional&id=${encodeURIComponent(id)}`, { method: 'DELETE' });
     const j = await r.json().catch(() => ({}));
@@ -502,7 +476,7 @@ export default function LauncherSection() {
   /** Ajoute un mod togglable d'une catégorie (Build ou Com) par lien direct (.jar). */
   async function addModByLink(category: 'build' | 'com') {
     const label = category === 'build' ? 'Build' : 'Com';
-    const url = prompt(`Colle le LIEN DIRECT du mod ${label} (.jar) :`);
+    const url = await uiPrompt(`Colle le LIEN DIRECT du mod ${label} (.jar) :`);
     if (!url || !url.trim()) return;
     setError('');
     const r = await fetch('/api/launcher/mods', {
@@ -560,7 +534,7 @@ export default function LauncherSection() {
     else setError((await r.json().catch(() => ({}))).error || 'Échec de l’ajout.');
   }
   async function delBuildStaff(pseudo: string) {
-    if (!confirm(`Retirer ${pseudo} du staff Build ?`)) return;
+    if (!await uiConfirm(`Retirer ${pseudo} du staff Build ?`)) return;
     const r = await fetch(`/api/launcher/axiom?pseudo=${encodeURIComponent(pseudo)}&type=build`, { method: 'DELETE' });
     if (r.ok) setManifest((await r.json()).manifest);
     else setError((await r.json().catch(() => ({}))).error || 'Échec de la suppression.');
@@ -578,7 +552,7 @@ export default function LauncherSection() {
     else setError((await r.json().catch(() => ({}))).error || 'Échec de l’ajout.');
   }
   async function delCom(pseudo: string) {
-    if (!confirm(`Retirer ${pseudo} de la catégorie Com ?`)) return;
+    if (!await uiConfirm(`Retirer ${pseudo} de la catégorie Com ?`)) return;
     const r = await fetch(`/api/launcher/axiom?pseudo=${encodeURIComponent(pseudo)}&type=com`, { method: 'DELETE' });
     if (r.ok) setManifest((await r.json()).manifest);
     else setError((await r.json().catch(() => ({}))).error || 'Échec de la suppression.');
@@ -613,12 +587,8 @@ export default function LauncherSection() {
     setTimeout(poll, 4000);
   }
 
-  if (loading) return <div className="soon-card"><h2>Launcher</h2><p>Chargement…</p></div>;
+  if (loading) return <div className="soon-card"><h2>Launcher</h2><p>Chargement...</p></div>;
 
-  const modsStaged = staged.filter((s) => s.kind === 'mods');
-  const rpStaged = staged.filter((s) => s.kind === 'resourcepacks');
-
-  // Mode aperçu (pas de token) : on montre l'interface remplie de données d'exemple.
   const demo = needToken;
   const mf: Manifest = demo
     ? DEMO_MANIFEST
@@ -627,17 +597,27 @@ export default function LauncherSection() {
   const dpCfg = demo ? true : dpConfigured;
   const gdr = demo ? { configured: true, connected: true } : gdrive;
   const bkp = demo
-    ? { available: true, counts: { mods: DEMO_MANIFEST.mods.length, resourcepacks: DEMO_MANIFEST.resourcepacks.length, optional: DEMO_MANIFEST.optional.length } }
+    ? {
+        available: true,
+        counts: {
+          mods: DEMO_MANIFEST.mods.length,
+          resourcepacks: DEMO_MANIFEST.resourcepacks.length,
+          optional: DEMO_MANIFEST.optional.length,
+        },
+      }
     : backup;
+
+  const modsStaged = staged.filter((s) => s.kind === 'mods');
+  const rpStaged = staged.filter((s) => s.kind === 'resourcepacks');
 
   return (
     <>
-      {needToken && (
-        <div style={{ background: 'rgba(124,92,255,.10)', border: '1px solid rgba(124,92,255,.35)', color: 'var(--muted, #8a8a94)', padding: '10px 14px', borderRadius: 10, marginBottom: 14, fontSize: 13 }}>
-          Aperçu de l&apos;interface du launcher. La publication n&apos;est pas active sur cet environnement, tu peux tout voir mais rien n&apos;est modifiable.
+      {demo && (
+        <div style={{ background: 'rgba(124,92,255,.10)', border: '1px solid rgba(124,92,255,.35)', color: 'var(--muted, #8f909c)', padding: '10px 14px', borderRadius: 3, marginBottom: 14, fontSize: 13 }}>
+          Aperçu complet du panneau Launcher (token GitHub non configuré en local : ajoute <code>GH_LAUNCHER_TOKEN</code> pour activer la publication réelle).
         </div>
       )}
-    <div className="launcher-sec" style={needToken ? { pointerEvents: 'none', opacity: 0.6, userSelect: 'none' } : undefined}>
+    <div className="launcher-sec">
       <h2 style={{ marginBottom: 6 }}>Launcher</h2>
       <p style={{ color: 'var(--muted, #8a8a94)', marginBottom: 12 }}>
         Ajoute des mods / resourcepacks, implémente-les dans le launcher, puis mets à jour les 3 launchers.
@@ -653,40 +633,41 @@ export default function LauncherSection() {
       </div>
 
       {error && (
-        <div style={{ background: 'rgba(220,60,60,.14)', border: '1px solid rgba(220,60,60,.4)', color: '#ffb4b4', padding: '10px 14px', borderRadius: 10, marginBottom: 16 }}>
+        <div style={{ background: 'rgba(220,60,60,.14)', border: '1px solid rgba(220,60,60,.4)', color: '#ffb4b4', padding: '10px 14px', borderRadius: 3, marginBottom: 16 }}>
           {error}
         </div>
       )}
       {delMsg && (
-        <div style={{ background: 'rgba(54,192,138,.14)', border: '1px solid rgba(54,192,138,.4)', color: '#8ff0c4', padding: '10px 14px', borderRadius: 10, marginBottom: 16 }}>
+        <div style={{ background: 'rgba(54,192,138,.14)', border: '1px solid rgba(54,192,138,.4)', color: '#8ff0c4', padding: '10px 14px', borderRadius: 3, marginBottom: 16 }}>
           {delMsg}
         </div>
       )}
 
       {/* Sauvegarde de sécurité : restaurer la liste si une manip a tout effacé */}
       {bkp?.available && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', background: 'rgba(124,92,255,.08)', border: '1px solid rgba(124,92,255,.35)', padding: '10px 14px', borderRadius: 10, marginBottom: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', background: 'rgba(124,92,255,.08)', border: '1px solid rgba(124,92,255,.35)', padding: '10px 14px', borderRadius: 3, marginBottom: 16 }}>
           <span style={{ fontSize: 13, color: 'var(--muted, #8a8a94)' }}>
             Sauvegarde disponible : {bkp.counts?.mods ?? 0} mods, {bkp.counts?.resourcepacks ?? 0} resourcepacks
             {bkp.counts?.optional ? `, ${bkp.counts.optional} optionnel(s)` : ''}. En cas de suppression accidentelle, restaure-la.
           </span>
-          <button className="lchr-btn" onClick={restore} disabled={restoring}
-            style={{ background: '#7c5cff', color: '#fff', border: 'none', padding: '9px 16px', borderRadius: 9, cursor: 'pointer', fontWeight: 700, whiteSpace: 'nowrap' }}>
-            {restoring ? 'Restauration…' : 'Restaurer la sauvegarde'}
+          <button type="button" className="btn-accent" onClick={restore} disabled={restoring}>
+            {restoring ? 'Restauration...' : 'Restaurer la sauvegarde'}
           </button>
         </div>
       )}
 
-      {/* Publiés actuellement */}
-      <PublishedList title="Mods dans le launcher" items={mf.mods} onDel={(n) => del('mods', n)} />
-      <PublishedList title="Resourcepacks dans le launcher" items={mf.resourcepacks} onDel={(n) => del('resourcepacks', n)} />
-      {/* Mods optionnels Axiom (legacy) — gérables par lien */}
+      {/* Publiés actuellement (affichage 2 colonnes) */}
+      <div className="xo-grid-2">
+        <PublishedList title="Mods dans le launcher" items={mf.mods} onDel={(n) => del('mods', n)} />
+        <PublishedList title="Resourcepacks dans le launcher" items={mf.resourcepacks} onDel={(n) => del('resourcepacks', n)} />
+      </div>
+      {/* Mods optionnels Axiom (legacy) : gérables par lien */}
       {(() => {
         // L'Axiom "legacy" est devenu un mod Build : tout optionnel non-Com s'affiche sous Build.
         const buildMods = mf.optional.filter((m) => m.category !== 'com');
         const comMods = mf.optional.filter((m) => m.category === 'com');
         return (
-      <>
+      <div className="xo-grid-2">
       {/* === MODS BUILD : togglables (une case par mod dans le launcher) + staff Build === */}
       <div className="lchr-card">
         <input ref={buildRef} type="file" accept=".jar" multiple hidden onChange={(e) => { uploadOptionalFiles('build', e.target.files); e.currentTarget.value = ''; }} />
@@ -720,7 +701,7 @@ export default function LauncherSection() {
           <input
             className="btn-sec"
             style={{ flex: 1, minWidth: 160 }}
-            placeholder="Pseudo Minecraft"
+            placeholder="Pseudo Minecraft ou EmeriaMC"
             value={buildInput}
             onChange={(e) => setBuildInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') addBuildStaff(); }}
@@ -762,7 +743,7 @@ export default function LauncherSection() {
           <input
             className="btn-sec"
             style={{ flex: 1, minWidth: 160 }}
-            placeholder="Pseudo Minecraft"
+            placeholder="Pseudo Minecraft ou EmeriaMC"
             value={comInput}
             onChange={(e) => setComInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') addCom(); }}
@@ -770,13 +751,14 @@ export default function LauncherSection() {
           <button className="btn-accent" onClick={addCom}>Ajouter</button>
         </div>
       </div>
-      </>
+      </div>
         );
       })()}
 
-      {/* Data packs : vont UNIQUEMENT sur le SERVEUR (world/datapacks), jamais sur le launcher */}
+      {/* Data packs + Google Drive (2 colonnes) */}
+      <div className="xo-grid-2">
       <div className="lchr-card">
-        <h3>Data packs — serveur <span className="lchr-count">{dps.length}</span></h3>
+        <h3>Data packs · serveur <span className="lchr-count">{dps.length}</span></h3>
         <p className="lchr-hint">Les data packs vont <b>uniquement</b> dans le dossier datapacks du serveur OMGServ (jamais le launcher). Après ajout : /reload ou redémarre.</p>
         {!dpCfg ? (
           <p className="lchr-hint">Serveur non connecté : ajoute <code>OMGSERV_FTP_USER</code> + <code>OMGSERV_FTP_PASSWORD</code> dans Render (et <code>OMGSERV_DATAPACKS_DIR</code> si ton monde ne s&apos;appelle pas « world »).</p>
@@ -790,12 +772,9 @@ export default function LauncherSection() {
           <p className="lchr-hint">Aucun data pack sur le serveur.</p>
         )}
         <div className="lchr-add" style={{ marginTop: 10 }}>
-          <button className="btn-sec" onClick={addDatapackByLink} disabled={dpBusy || !dpCfg}>{dpBusy ? 'Envoi…' : '+ Data pack par lien'}</button>
+          <button className="btn-sec" onClick={addDatapackByLink} disabled={dpBusy || !dpCfg}>{dpBusy ? 'Envoi...' : '+ Data pack par lien'}</button>
         </div>
       </div>
-
-      {/* (Axiom est désormais un mod Build : géré dans la carte « Upload mod Build » ci-dessus.
-          Staff Com + caméra : dans la carte « Upload mod Com ». Les resp+ ont Build automatiquement.) */}
 
       {/* Google Drive : sync des mods dans le dossier Mod(s) (partagé avec Orion) */}
       <div className="lchr-card">
@@ -807,7 +786,7 @@ export default function LauncherSection() {
           </p>
         ) : gdr.connected ? (
           <p className="lchr-hint">
-            Connecté. À chaque implémentation, les mods sont aussi copiés dans ton Drive (l&apos;ancienne version est remplacée) — Orion les voit aussi.
+            Connecté. À chaque implémentation, les mods sont aussi copiés dans ton Drive (l&apos;ancienne version est remplacée).
             {' '}<a href="/api/gdrive?action=connect" className="lchr-hint" style={{ textDecoration: 'underline' }}>Reconnecter</a>
           </p>
         ) : (
@@ -818,6 +797,7 @@ export default function LauncherSection() {
             </a>
           </>
         )}
+      </div>
       </div>
 
       {/* Ajout */}
@@ -839,7 +819,10 @@ export default function LauncherSection() {
           <ul className="lchr-staged">
             {staged.map((s, i) => (
               <li key={i}>
-                <span>{s.kind === 'mods' ? '🧩' : '🎨'} {s.file.name} <em>({(s.file.size / 1048576).toFixed(1)} Mo)</em></span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  {s.kind === 'mods' ? <Puzzle size={14} /> : <Palette size={14} />}
+                  {s.file.name} <em>({(s.file.size / 1048576).toFixed(1)} Mo)</em>
+                </span>
                 {!impl.on && <button className="lchr-x" onClick={() => unstage(i)}>×</button>}
               </li>
             ))}
@@ -856,7 +839,7 @@ export default function LauncherSection() {
           <Bar pct={100} label="Terminé — tout est uploadé." ok />
         )}
         {finish === 'restart' && (
-          <div style={{ marginTop: 12, background: 'rgba(124,92,255,.10)', border: '1px solid rgba(124,92,255,.35)', borderRadius: 10, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <div style={{ marginTop: 12, background: 'rgba(124,92,255,.10)', border: '1px solid rgba(124,92,255,.35)', borderRadius: 3, padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             <span style={{ fontSize: 13 }}>Mods en ligne. Le redémarrage automatique n&apos;a pas pu se faire, redémarre le serveur à la main sur OMGServ.</span>
             <a href="https://panel.omgserv.com" target="_blank" rel="noopener" className="btn-accent" style={{ textDecoration: 'none' }}>
               Redémarrer le serveur
@@ -886,7 +869,10 @@ export default function LauncherSection() {
       {(demo || implemented || build.on || build.done) && (
         <div className="lchr-card">
           <h3>Mettre à jour les 3 launchers</h3>
-          <p className="lchr-hint">⚠️ PAS nécessaire pour les mods/resourcepacks — les joueurs les reçoivent au prochain lancement du jeu, tout seuls. Ce bouton sert UNIQUEMENT à reconstruire l'appli launcher elle-même (rare). Reconstruit et publie Windows / Mac / Linux.</p>
+          <p className="lchr-hint" style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
+            <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: 2 }} />
+            <span>PAS nécessaire pour les mods/resourcepacks : les joueurs les reçoivent au prochain lancement du jeu, tout seuls. Ce bouton sert UNIQUEMENT à reconstruire l&apos;appli launcher elle-même (rare). Reconstruit et publie Windows / Mac / Linux.</span>
+          </p>
           {(build.on || build.done) && <Bar pct={build.pct} label={build.label} ok={build.done && build.ok} fail={build.done && !build.ok} />}
           {!build.on && !build.done && (
             <button className="btn-accent" onClick={update3} style={{ marginTop: 12 }}>Lancer la mise à jour</button>
@@ -901,6 +887,44 @@ export default function LauncherSection() {
       )}
     </div>
     </>
+  );
+}
+
+// Aperçu temporaire du prototype fourni, isolé des actions du launcher.
+const DEMO_MANIFEST: Manifest = {
+  mods: [
+    { name: 'fabric-api-0.116.0.jar', url: '#', sha256: '' },
+    { name: 'emeriacore-1.0.0.jar', url: '#', sha256: '' },
+    { name: 'xaeros-minimap-24.6.0.jar', url: '#', sha256: '' },
+    { name: 'sodium-0.6.0.jar', url: '#', sha256: '' },
+    { name: 'iris-1.8.0.jar', url: '#', sha256: '' },
+    { name: 'journeymap-5.10.3.jar', url: '#', sha256: '' },
+  ],
+  resourcepacks: [
+    { name: 'emeria-textures.zip', url: '#', sha256: '' },
+    { name: 'badges-emeria.zip', url: '#', sha256: '' },
+  ],
+  optional: [
+    { id: 'axiom', name: 'axiom-1.21.jar', url: '#', sha256: '', category: 'build' },
+    { id: 'worldedit', name: 'worldedit-7.3.jar', url: '#', sha256: '', category: 'build' },
+    { id: 'replaymod', name: 'replaymod-1.21.jar', url: '#', sha256: '', category: 'com' },
+  ],
+  axiomAllowed: [],
+  buildAllowed: ['TestBuildeur', 'Xtazzking'],
+  comAllowed: ['Xtazzking', 'Orionyx84'],
+};
+const DEMO_DATAPACKS = ['terre-ronde.zip', 'vein-miner.zip'];
+
+function LauncherPreview() {
+  return (
+    <div className="launcher-sec">
+      <h2>Launcher</h2>
+      <p className="site-sub">Aperçu de développement · Données fictives en lecture seule.</p>
+      <PublishedList title="Mods du launcher" items={DEMO_MANIFEST.mods} readOnly />
+      <PublishedList title="Packs de ressources" items={DEMO_MANIFEST.resourcepacks} readOnly />
+      <PublishedList title="Mods optionnels" items={DEMO_MANIFEST.optional} readOnly />
+      <PublishedList title="Datapacks" items={DEMO_DATAPACKS.map((name) => ({ name }))} readOnly />
+    </div>
   );
 }
 
@@ -947,7 +971,7 @@ function Bar({ pct, label, ok, fail }: { pct: number; label: string; ok?: boolea
   return (
     <div style={{ marginTop: 12 }}>
       <div style={{ fontSize: 13, color: 'var(--muted,#8a8a94)', marginBottom: 6 }}>{label}</div>
-      <div style={{ height: 10, borderRadius: 999, background: 'rgba(255,255,255,.08)', overflow: 'hidden' }}>
+      <div style={{ height: 8, borderRadius: 2, background: 'rgba(255,255,255,.08)', overflow: 'hidden' }}>
         <div style={{ width: `${Math.min(100, Math.max(0, pct))}%`, height: '100%', background: color, transition: 'width .4s ease' }} />
       </div>
     </div>

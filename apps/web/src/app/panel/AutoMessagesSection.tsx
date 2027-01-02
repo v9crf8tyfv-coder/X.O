@@ -1,5 +1,8 @@
 'use client';
 
+import XoSelect from '@/components/XoSelect';
+import XoColorPicker from '@/components/XoColorPicker';
+import { uiConfirm } from '@/lib/uiDialog';
 import { useEffect, useState, type ReactNode } from 'react';
 import { getGrade } from '@xo/shared';
 
@@ -128,7 +131,7 @@ export default function AutoMessagesSection({ myGrade }: { myGrade: string }) {
     await load();
   }
   async function del(id: number) {
-    if (!confirm('Supprimer ce message automatique ?')) return;
+    if (!await uiConfirm('Supprimer ce message automatique ?')) return;
     await fetch(`/api/auto-messages?id=${id}`, { method: 'DELETE' });
     await load();
   }
@@ -157,18 +160,19 @@ export default function AutoMessagesSection({ myGrade }: { myGrade: string }) {
       </p>
 
       {error && (
-        <div style={{ background: 'rgba(220,60,60,.14)', border: '1px solid rgba(220,60,60,.4)', color: '#ffb4b4', padding: '10px 14px', borderRadius: 10, marginBottom: 16 }}>
+        <div style={{ background: 'rgba(220,60,60,.14)', border: '1px solid rgba(220,60,60,.4)', color: '#ffb4b4', padding: '10px 14px', borderRadius: 3, marginBottom: 16 }}>
           {error}
         </div>
       )}
 
+      <div className="xo-grid-2">
       <div className="lchr-card">
         <h3>{editingId ? 'Modifier le message' : 'Nouveau message'}</h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10 }}>
-          <select className="btn-sec" value={target} onChange={(e) => setTarget(e.target.value as 'game' | 'discord')} style={{ padding: '10px 12px' }}>
+          <XoSelect className="btn-sec" value={target} onChange={(e) => setTarget(e.target.value as 'game' | 'discord')} style={{ padding: '10px 12px' }}>
             <option value="game">En jeu (chat Minecraft)</option>
             <option value="discord">Discord (un salon)</option>
-          </select>
+          </XoSelect>
           {target === 'discord' && (
             <input className="btn-sec" placeholder="ID du salon Discord (clic droit sur le salon → Copier l'identifiant)"
               value={channelId} onChange={(e) => setChannelId(e.target.value)} style={{ padding: '10px 12px' }} />
@@ -176,9 +180,9 @@ export default function AutoMessagesSection({ myGrade }: { myGrade: string }) {
           {target === 'game' && (
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 13 }}>
               <span style={{ color: 'var(--muted,#8a8a94)' }}>Canal en jeu</span>
-              <select className="btn-sec" value={gameChannel} onChange={(e) => setGameChannel(e.target.value as GameChannel)} style={{ padding: '10px 12px' }}>
+              <XoSelect className="btn-sec" value={gameChannel} onChange={(e) => setGameChannel(e.target.value as GameChannel)} style={{ padding: '10px 12px' }}>
                 {allowedChannels.map((c) => <option key={c} value={c}>{CHANNEL_LABEL[c]}</option>)}
-              </select>
+              </XoSelect>
             </label>
           )}
           <textarea className="btn-sec" placeholder="Message — Discord : **gras** __souligné__ · En jeu : &a couleur &l gras (voir aperçu)" rows={3}
@@ -198,13 +202,13 @@ export default function AutoMessagesSection({ myGrade }: { myGrade: string }) {
           </div>
           {imageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={imageUrl} alt="aperçu" style={{ maxHeight: 120, borderRadius: 8, alignSelf: 'flex-start' }} />
+            <img src={imageUrl} alt="aperçu" style={{ maxHeight: 120, borderRadius: 2, alignSelf: 'flex-start' }} />
           )}
           <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-            <select className="btn-sec" value={mode} onChange={(e) => setMode(e.target.value as 'interval' | 'daily')} style={{ padding: '10px 12px' }}>
+            <XoSelect className="btn-sec" value={mode} onChange={(e) => setMode(e.target.value as 'interval' | 'daily')} style={{ padding: '10px 12px' }}>
               <option value="interval">Toutes les X heures</option>
               <option value="daily">Chaque jour à une heure</option>
-            </select>
+            </XoSelect>
             {mode === 'interval' ? (
               <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <input className="btn-sec" type="number" min={1} max={168} value={everyHours}
@@ -242,8 +246,7 @@ export default function AutoMessagesSection({ myGrade }: { myGrade: string }) {
           {target === 'game' && (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <span style={{ fontSize: 13, fontWeight: 700 }}>Couleur du préfixe</span>
-              <input type="color" value={prefixColor} onChange={(e) => setPrefixColor(e.target.value)}
-                style={{ width: 40, height: 30, borderRadius: 6, border: '1px solid var(--line)', background: 'none', cursor: 'pointer' }} />
+              <XoColorPicker value={prefixColor} onChange={setPrefixColor} showHex title="Couleur du préfixe" />
               <span style={{ fontFamily: '"Courier New", monospace', fontWeight: 700, color: prefixColor }}>[EmeriaMC]</span>
               <span style={{ fontSize: 12, color: muted }}>propre à CE message (appliqué en jeu, relu toutes les 60 s)</span>
             </div>
@@ -286,6 +289,7 @@ export default function AutoMessagesSection({ myGrade }: { myGrade: string }) {
             ))}
           </ul>
         )}
+      </div>
       </div>
     </div>
   );
@@ -346,7 +350,7 @@ function renderDiscord(text: string): ReactNode[] {
 function ChatPreview({ text, inGame, prefixColor = '#FFAA00' }: { text: string; inGame: boolean; prefixColor?: string }) {
   return (
     <div style={{
-      background: 'rgba(0,0,0,0.80)', borderRadius: 6, padding: '12px 14px',
+      background: 'rgba(0,0,0,0.80)', borderRadius: 2, padding: '12px 14px',
       fontFamily: '"Courier New", monospace', fontSize: 14, lineHeight: 1.7,
       border: '1px solid rgba(255,255,255,0.1)',
     }}>

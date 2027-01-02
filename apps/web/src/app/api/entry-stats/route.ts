@@ -27,7 +27,7 @@ export async function GET() {
   // Sources éventuelles absentes de la liste (au cas où).
   for (const r of rows) {
     if (!ENTRY_SOURCES.some((s) => s.value === r.source)) {
-      stats.push({ value: r.source, label: r.source, emoji: '❓', count: Number(r.n) });
+      stats.push({ value: r.source, label: r.source, emoji: '', count: Number(r.n) });
     }
   }
   const total = stats.reduce((a, b) => a + b.count, 0);

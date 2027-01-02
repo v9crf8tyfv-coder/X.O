@@ -1,3 +1,4 @@
+import { resolveMinecraftPseudo } from '@/lib/playerIdentity';
 import { NextResponse } from 'next/server';
 import { db } from '@xo/db';
 import { requireLevel, ADMIN_LEVEL } from '@/lib/guard';
@@ -98,10 +99,10 @@ export async function POST(req: Request) {
   if (guard instanceof NextResponse) return guard;
 
   const item = String(b.item || '').trim().toLowerCase();
-  const target = String(b.target || '').trim();
   const name = String(b.name || '').trim() || null;
   if (!idRe.test(item)) return NextResponse.json({ error: "ID d'item invalide (ex. minecraft:netherite_pickaxe)." }, { status: 400 });
-  if (!target) return NextResponse.json({ error: 'Pseudo cible manquant.' }, { status: 400 });
+  const target = await resolveMinecraftPseudo(b.target);
+  if (target instanceof NextResponse) return target;
 
   const lore: string[] = Array.isArray(b.lore)
     ? b.lore.map((s: unknown) => String(s ?? '')).filter((s: string) => s.length > 0).slice(0, 12)
@@ -113,7 +114,9 @@ export async function POST(req: Request) {
         .slice(0, 20)
     : [];
 
-  const head = String(b.head || '').trim().replace(/[^A-Za-z0-9_]/g, '').slice(0, 16) || null;
+  const headInput = typeof b.head === 'string' ? b.head.trim() : '';
+  const head = headInput ? await resolveMinecraftPseudo(headInput) : null;
+  if (head instanceof NextResponse) return head;
   const glint = !!b.glint;
   const rarities = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic', 'collector'];
   const rarity = rarities.includes(String(b.rarity)) ? String(b.rarity) : null;

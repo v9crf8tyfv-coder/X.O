@@ -1,5 +1,6 @@
 'use client';
 
+import { resolvePlayerInput } from '@/lib/resolvePlayerInput';
 import { useState } from 'react';
 
 const NMSR = 'https://nmsr.nickac.dev';
@@ -36,12 +37,16 @@ export default function Skins3DSection() {
     return `${NMSR}/${mode}/${encodeURIComponent(target)}?${p.toString()}`;
   })();
 
-  function generate() {
+  async function generate() {
     const p = pseudo.trim();
     if (p.length < 2) { setMsg('Entre un pseudo (2 caractères min).'); return; }
     setMsg('');
-    setTarget(p);
-    setBust(Date.now());
+    try {
+      setTarget(await resolvePlayerInput(p));
+      setBust(Date.now());
+    } catch (error) {
+      setMsg((error as Error).message);
+    }
   }
 
   async function download() {
@@ -82,15 +87,15 @@ export default function Skins3DSection() {
         <input
           type="text"
           value={pseudo}
-          placeholder="Pseudo Minecraft…"
+          placeholder="Pseudo Minecraft ou EmeriaMC…"
           onChange={(e) => setPseudo(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && generate()}
           style={{
-            flex: '1 1 220px', padding: '11px 13px', borderRadius: 10, border: '1px solid var(--line)',
+            flex: '1 1 220px', padding: '11px 13px', borderRadius: 3, border: '1px solid var(--line)',
             background: 'rgba(255,255,255,.04)', color: 'var(--txt)', font: 'inherit',
           }}
         />
-        <button onClick={generate} className="btn-accent" style={{ padding: '11px 20px', borderRadius: 10 }}>
+        <button onClick={generate} className="btn-accent" style={{ padding: '11px 20px', borderRadius: 3 }}>
           Générer
         </button>
       </div>
@@ -102,7 +107,7 @@ export default function Skins3DSection() {
             key={m.id}
             onClick={() => { setMode(m.id); if (target) setBust(Date.now()); }}
             style={{
-              padding: '7px 14px', borderRadius: 999, cursor: 'pointer', font: 'inherit', fontSize: 13, fontWeight: 700,
+              padding: '7px 14px', borderRadius: 3, cursor: 'pointer', font: 'inherit', fontSize: 13, fontWeight: 700,
               border: '1px solid ' + (mode === m.id ? '#7c5cff' : 'var(--line)'),
               background: mode === m.id ? '#7c5cff' : 'transparent',
               color: mode === m.id ? '#fff' : 'var(--txt)',
@@ -130,7 +135,7 @@ export default function Skins3DSection() {
       {/* Aperçu */}
       <div
         style={{
-          minHeight: 360, borderRadius: 16, border: '1px solid var(--line)',
+          minHeight: 360, borderRadius: 3, border: '1px solid var(--line)',
           background:
             'repeating-conic-gradient(rgba(255,255,255,.03) 0% 25%, transparent 0% 50%) 50% / 24px 24px, var(--panel)',
           display: 'grid', placeItems: 'center', padding: 20,
@@ -153,7 +158,7 @@ export default function Skins3DSection() {
 
       {url && (
         <div style={{ display: 'flex', gap: 10, marginTop: 14, flexWrap: 'wrap', alignItems: 'center' }}>
-          <button onClick={download} disabled={busy} className="btn-accent" style={{ padding: '10px 20px', borderRadius: 10 }}>
+          <button onClick={download} disabled={busy} className="btn-accent" style={{ padding: '10px 20px', borderRadius: 3 }}>
             {busy ? '…' : 'Télécharger (PNG)'}
           </button>
           <a href={url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', fontWeight: 600 }}>

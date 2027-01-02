@@ -46,7 +46,7 @@ export default function BackgroundSection() {
         body: JSON.stringify({ data: base64, mime }),
       });
       const d = await r.json().catch(() => ({}));
-      if (r.ok) { setVer(d.ver ?? Date.now()); setMsg('Enregistré ✅ (visible sur le site dans ~1 min)'); }
+      if (r.ok) { setVer(d.ver ?? Date.now()); setMsg('Enregistré (visible sur le site dans ~1 min)'); }
       else setMsg(d.error ?? 'Erreur.');
     } catch {
       setMsg('Impossible de contacter le serveur.');
@@ -95,7 +95,7 @@ export default function BackgroundSection() {
           onClick={() => fileRef.current?.click()}
           disabled={loading || busy}
           className="btn-accent"
-          style={{ padding: '10px 20px', borderRadius: 10 }}
+          style={{ padding: '10px 20px', borderRadius: 3 }}
         >
           {busy ? 'Envoi…' : ver > 0 ? 'Changer l’image' : 'Choisir une image'}
         </button>
@@ -104,7 +104,7 @@ export default function BackgroundSection() {
             onClick={remove}
             disabled={busy}
             style={{
-              padding: '10px 16px', borderRadius: 10, cursor: 'pointer',
+              padding: '10px 16px', borderRadius: 3, cursor: 'pointer',
               border: '1px solid rgba(214,69,69,.4)', background: 'transparent', color: '#e88', fontWeight: 600,
             }}
           >
@@ -119,7 +119,7 @@ export default function BackgroundSection() {
         <div style={{ fontWeight: 600, marginBottom: 8 }}>Aperçu</div>
         <div
           style={{
-            width: '100%', aspectRatio: '16 / 9', borderRadius: 14, border: '1px solid var(--line)',
+            width: '100%', aspectRatio: '16 / 9', borderRadius: 3, border: '1px solid var(--line)',
             background: previewBg
               ? `linear-gradient(rgba(9,9,13,.55), rgba(9,9,13,.55)), url("${previewBg}") center/cover no-repeat`
               : 'var(--panel)',
@@ -130,7 +130,7 @@ export default function BackgroundSection() {
         </div>
       </div>
 
-      <div style={{ marginTop: 20, padding: 14, borderRadius: 12, background: 'rgba(124,92,255,.08)', border: '1px solid var(--line)', fontSize: 13, color: 'var(--muted)' }}>
+      <div style={{ marginTop: 20, padding: 14, borderRadius: 3, background: 'rgba(124,92,255,.08)', border: '1px solid var(--line)', fontSize: 13, color: 'var(--muted)' }}>
         <strong style={{ color: 'var(--txt)' }}>Conseils :</strong> image <strong>paysage</strong> (16:9),
         idéalement <strong>1920 × 1080</strong> ou plus, en <strong>JPG</strong> / <strong>WebP</strong> / PNG,
         <strong> max 3 Mo</strong>. L&apos;image est recadrée automatiquement pour remplir l&apos;écran, avec un

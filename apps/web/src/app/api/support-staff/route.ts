@@ -1,6 +1,7 @@
+import { resolveMinecraftPseudo } from '@/lib/playerIdentity';
 import { NextResponse } from 'next/server';
 import { db } from '@xo/db';
-import { requireLevel, FOUNDER_LEVEL } from '@/lib/guard';
+import { requireLevel, RESP_LEVEL } from '@/lib/guard';
 
 export const runtime = 'nodejs';
 
@@ -11,16 +12,17 @@ async function list(): Promise<string[]> {
 }
 
 export async function GET() {
-  const g = await requireLevel(FOUNDER_LEVEL);
+  const g = await requireLevel(RESP_LEVEL);
   if (g instanceof NextResponse) return g;
   return NextResponse.json({ staff: await list() });
 }
 
 export async function POST(req: Request) {
-  const g = await requireLevel(FOUNDER_LEVEL);
+  const g = await requireLevel(RESP_LEVEL);
   if (g instanceof NextResponse) return g;
   const { pseudo } = await req.json().catch(() => ({}));
-  const p = String(pseudo || '').trim();
+  const p = await resolveMinecraftPseudo(pseudo);
+  if (p instanceof NextResponse) return p;
   if (!/^[A-Za-z0-9_]{2,16}$/.test(p)) {
     return NextResponse.json({ error: 'Pseudo Minecraft invalide.' }, { status: 400 });
   }
@@ -29,7 +31,7 @@ export async function POST(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const g = await requireLevel(FOUNDER_LEVEL);
+  const g = await requireLevel(RESP_LEVEL);
   if (g instanceof NextResponse) return g;
   const pseudo = new URL(req.url).searchParams.get('pseudo');
   if (!pseudo) return NextResponse.json({ error: 'pseudo requis.' }, { status: 400 });

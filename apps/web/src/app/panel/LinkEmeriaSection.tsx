@@ -59,9 +59,9 @@ export default function LinkEmeriaSection() {
   }
 
   const muted: CSSProperties = { color: 'var(--muted,#8a8a94)' };
-  const card: CSSProperties = { border: '1px solid rgba(255,255,255,.1)', borderRadius: 12, background: 'rgba(255,255,255,.02)', padding: 14 };
-  const btn: CSSProperties = { background: '#7c5cff', color: '#fff', border: 0, borderRadius: 10, padding: '10px 16px', fontWeight: 700, cursor: uploading ? 'wait' : 'pointer', opacity: uploading ? 0.6 : 1 };
-  const btnSec: CSSProperties = { background: 'rgba(255,255,255,.08)', color: '#e8e8ec', border: '1px solid rgba(255,255,255,.15)', borderRadius: 8, padding: '7px 12px', fontWeight: 600, cursor: 'pointer', fontSize: 13 };
+  const card: CSSProperties = { border: '1px solid rgba(255,255,255,.1)', borderRadius: 3, background: 'rgba(255,255,255,.02)', padding: 14 };
+  const btn: CSSProperties = { background: '#7c5cff', color: '#fff', border: 0, borderRadius: 3, padding: '10px 16px', fontWeight: 700, cursor: uploading ? 'wait' : 'pointer', opacity: uploading ? 0.6 : 1 };
+  const btnSec: CSSProperties = { background: 'rgba(255,255,255,.08)', color: '#e8e8ec', border: '1px solid rgba(255,255,255,.15)', borderRadius: 2, padding: '7px 12px', fontWeight: 600, cursor: 'pointer', fontSize: 13 };
 
   return (
     <div>
@@ -89,14 +89,14 @@ export default function LinkEmeriaSection() {
           {items.map((it) => (
             <div key={it.url} style={{ ...card, display: 'flex', gap: 14, alignItems: 'center' }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={it.url} alt={it.name} style={{ width: 76, height: 76, objectFit: 'cover', borderRadius: 8, flexShrink: 0, background: '#111' }} />
+              <img src={it.url} alt={it.name} style={{ width: 76, height: 76, objectFit: 'cover', borderRadius: 2, flexShrink: 0, background: '#111' }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 600, marginBottom: 4, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.name}</div>
                 <div style={{ ...muted, fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{it.url}</div>
               </div>
               <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
-                <button style={btnSec} onClick={() => copy(it.url)}>{copied === it.url ? 'Copié !' : 'Copier le lien'}</button>
-                <button style={{ ...btnSec, color: '#ff9b9b' }} onClick={() => remove(it.url)}>Retirer</button>
+                <button type="button" className="btn-sec" onClick={() => copy(it.url)}>{copied === it.url ? 'Copié !' : 'Copier le lien'}</button>
+                <button type="button" className="lchr-x" onClick={() => remove(it.url)}>Retirer</button>
               </div>
             </div>
           ))}

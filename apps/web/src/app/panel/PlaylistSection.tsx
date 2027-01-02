@@ -1,5 +1,6 @@
 'use client';
 
+import XoSelect from '@/components/XoSelect';
 import { useCallback, useEffect, useState } from 'react';
 import { ALL_GRADES, getGrade } from '@xo/shared';
 import { GradeBadge } from './GradeBadge';
@@ -63,18 +64,18 @@ export default function PlaylistSection() {
 
       <div className="add-grid" style={{ marginBottom: 16 }}>
         <input
-          placeholder="Pseudo Minecraft"
+          placeholder="Pseudo Minecraft ou EmeriaMC"
           value={pseudo}
           onChange={(e) => setPseudo(e.target.value)}
         />
-        <select value={grade} onChange={(e) => setGrade(e.target.value)}>
+        <XoSelect value={grade} onChange={(e) => setGrade(e.target.value)}>
           {GRADE_KEYS.map((k) => (
             <option key={k} value={k}>
               {getGrade(k).label}
             </option>
           ))}
-        </select>
-        <button className="btn-submit" disabled={!pseudo} onClick={add}>
+        </XoSelect>
+        <button type="button" className="btn-accent" disabled={!pseudo} onClick={add}>
           Ajouter
         </button>
       </div>

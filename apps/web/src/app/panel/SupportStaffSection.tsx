@@ -1,5 +1,6 @@
 'use client';
 
+import { uiConfirm } from '@/lib/uiDialog';
 import { useEffect, useState } from 'react';
 
 /** Gère les Responsables support (accès au support du site officiel). Fonda/co-fonda. */
@@ -35,7 +36,7 @@ export default function SupportStaffSection() {
     else setError((await r.json().catch(() => ({}))).error || 'Échec de l’ajout.');
   }
   async function del(pseudo: string) {
-    if (!confirm(`Retirer ${pseudo} des Responsables support ?`)) return;
+    if (!await uiConfirm(`Retirer ${pseudo} des Responsables support ?`)) return;
     const r = await fetch(`/api/support-staff?pseudo=${encodeURIComponent(pseudo)}`, { method: 'DELETE' });
     if (r.ok) setStaff((await r.json()).staff || []);
     else setError((await r.json().catch(() => ({}))).error || 'Échec de la suppression.');
@@ -50,7 +51,7 @@ export default function SupportStaffSection() {
       </p>
 
       {error && (
-        <div style={{ background: 'rgba(220,60,60,.14)', border: '1px solid rgba(220,60,60,.4)', color: '#ffb4b4', padding: '10px 14px', borderRadius: 10, marginBottom: 16 }}>
+        <div style={{ background: 'rgba(220,60,60,.14)', border: '1px solid rgba(220,60,60,.4)', color: '#ffb4b4', padding: '10px 14px', borderRadius: 3, marginBottom: 16 }}>
           {error}
         </div>
       )}
@@ -72,7 +73,7 @@ export default function SupportStaffSection() {
           <input
             className="btn-sec"
             style={{ flex: 1, minWidth: 160 }}
-            placeholder="Pseudo Minecraft"
+            placeholder="Pseudo Minecraft ou EmeriaMC"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') add(); }}

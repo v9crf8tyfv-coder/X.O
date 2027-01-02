@@ -1,28 +1,29 @@
 'use client';
 
+import { canViewDossier } from '@/lib/panelPermissions';
+import { uiConfirm } from '@/lib/uiDialog';
 import { useEffect, useMemo, useState } from 'react';
 import { getGrade } from '@xo/shared';
 import {
   CATEGORY_FOLDERS,
-  viewLevelFor,
   type Folder,
   type Fiche,
   type ContentItem,
 } from '@/lib/foldersData';
 
-// Ordre des cases de premier niveau (grades), du plus haut au plus bas.
+// Ordre des cases de premier niveau (grades), du plus haut au plus bas (aligné sur GRADE_HIERARCHY).
 const GRADE_ORDER = [
   'fondateur',
   'cofondateur',
   'responsable',
+  'dev',
   'admin',
   'supermodo',
-  'dev',
-  'buildeur',
-  'com',
-  'modo',
   'modo_x',
+  'modo',
+  'buildeur',
   'modo_test',
+  'com',
   'betatesteur',
   'joueur',
 ];
@@ -253,8 +254,8 @@ export default function LiensSection({ myGrade }: { myGrade: string }) {
   const dbByGrade = useMemo(() => buildDbTree(rows), [rows]);
 
   const gradeCards = useMemo(
-    () => GRADE_ORDER.filter((k) => myLevel >= viewLevelFor(k)),
-    [myLevel],
+    () => GRADE_ORDER.filter((k) => canViewDossier(myGrade, k)),
+    [myGrade],
   );
 
   const gradeLabel = grade ? getGrade(grade).label : '';
@@ -396,7 +397,7 @@ export default function LiensSection({ myGrade }: { myGrade: string }) {
   }
 
   async function del(id: number) {
-    if (!confirm('Supprimer définitivement ? Le contenu à l\u2019intérieur sera supprimé aussi.')) return;
+    if (!await uiConfirm('Supprimer définitivement ? Le contenu à l\u2019intérieur sera supprimé aussi.')) return;
     setBusy(true);
     try {
       await fetch('/api/panel-items?id=' + id, { method: 'DELETE' });

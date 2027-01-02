@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@xo/db';
-import { requireLevel, FOUNDER_LEVEL } from '@/lib/guard';
+import { requireLevel, RESP_LEVEL } from '@/lib/guard';
 
 export const runtime = 'nodejs';
 
@@ -10,7 +10,7 @@ export const runtime = 'nodejs';
  * Réservé aux fondateurs / co-fondateurs.
  */
 export async function GET() {
-  const g = await requireLevel(FOUNDER_LEVEL);
+  const g = await requireLevel(RESP_LEVEL);
   if (g instanceof NextResponse) return g;
 
   const sql = db();
